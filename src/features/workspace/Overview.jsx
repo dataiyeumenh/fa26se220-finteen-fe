@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { BookOpen, RefreshCw, WalletCards } from "lucide-react";
+import { BookOpen, CreditCard, RefreshCw, WalletCards } from "lucide-react";
 import { useWorkspace } from "./useWorkspace";
 import { PLANS } from "./model";
 import { Heading, Empty } from "./ui";
@@ -99,20 +99,17 @@ export function Plans() {
   const [error, setError] = useState("");
   const [buying, setBuying] = useState("");
   const [addonPacks, setAddonPacks] = useState({});
-  const [payment, setPayment] = useState(() => {
-    try {
-      return JSON.parse(sessionStorage.getItem(paymentStorageKey) || "null");
-    } catch {
-      return null;
-    }
-  });
+  const [payment, setPayment] = useState(null);
+  const [resumingPayment, setResumingPayment] = useState("");
   const [payments, setPayments] = useState([]);
   const [paymentPage, setPaymentPage] = useState(0);
   const [paymentsLoading, setPaymentsLoading] = useState(true);
   const [hasMorePayments, setHasMorePayments] = useState(false);
-  const workspacePlan = actor.role === "parent" || actor.role === "teacher" ? actor.role : null;
-  const visiblePlans = plans.filter((plan) => !workspacePlan || String(plan.kind).toLowerCase() === workspacePlan);
-  const visibleOwnedPlans = actor.plans.filter((plan) => !workspacePlan || plan === workspacePlan);
+  // The package catalogue is account-wide, not limited to the workspace role
+  // currently selected. A parent can still buy the teacher package (and vice
+  // versa), while ownership/add-on controls are decided per package below.
+  const visiblePlans = plans;
+  const visibleOwnedPlans = actor.plans;
   const visibleQuotas = quotas.filter((quota) => quotaBelongsToRole(quota, actor.role));
   const load = async () => {
     setLoading(true);
@@ -154,7 +151,34 @@ export function Plans() {
     void load();
     void loadPayments();
     void auth.ensureEntitlements().catch(() => {});
-  }, []);
+    let saved = null;
+    try { saved = JSON.parse(sessionStorage.getItem(paymentStorageKey) || "null"); } catch { /* Ignore invalid saved checkout data. */ }
+    if (saved?.orderCode) {
+      setResumingPayment(String(saved.orderCode));
+      workspaceApi.getPayment(saved.orderCode)
+        .then((latest) => {
+          if (latest?.status === "PENDING" && latest.qrCode) setPayment(latest);
+          else sessionStorage.removeItem(paymentStorageKey);
+        })
+        .catch(() => sessionStorage.removeItem(paymentStorageKey))
+        .finally(() => setResumingPayment(""));
+    }
+  }, [paymentStorageKey]);
+  const resumePayment = async (row) => {
+    setResumingPayment(String(row.orderCode));
+    setError("");
+    try {
+      const latest = await workspaceApi.getPayment(row.orderCode);
+      await loadPayments();
+      if (latest?.status !== "PENDING" || !latest.qrCode) return;
+      setPayment(latest);
+      try { sessionStorage.setItem(paymentStorageKey, JSON.stringify(latest)); } catch { /* Checkout remains available in memory. */ }
+    } catch (resumeError) {
+      setError(resumeError.message);
+    } finally {
+      setResumingPayment("");
+    }
+  };
   const buy = async (kind, addon = false, packs = 1) => {
     const normalizedPacks = Math.max(1, Math.floor(Number(packs) || 1));
     setBuying(kind);
@@ -258,7 +282,8 @@ export function Plans() {
               benefits: [],
             };
             const owned = actor.plans.includes(String(plan.kind).toLowerCase());
-            const packs = Math.max(1, Math.floor(Number(addonPacks[plan.kind]) || 1));
+            const packInput = addonPacks[plan.kind] ?? "1";
+            const packs = Math.max(1, Math.floor(Number(packInput) || 1));
             return (
               <article
                 className={`ws-card ws-plan ws-plan-${String(plan.kind).toLowerCase()} ${plan.kind === "TEACHER" ? "featured" : ""}`}
@@ -292,12 +317,19 @@ export function Plans() {
                       Số lượng mua thêm
                       <input
                         type="number"
+                        inputMode="numeric"
                         min="1"
                         step="1"
-                        value={packs}
+                        value={packInput}
                         onChange={(event) => setAddonPacks((current) => ({
                           ...current,
-                          [plan.kind]: Math.max(1, Math.floor(Number(event.target.value) || 1)),
+                          // Keep the raw value while typing so the field can be
+                          // cleared before entering a new multi-digit number.
+                          [plan.kind]: event.target.value,
+                        }))}
+                        onBlur={() => setAddonPacks((current) => ({
+                          ...current,
+                          [plan.kind]: String(Math.max(1, Math.floor(Number(current[plan.kind]) || 1))),
                         }))}
                       />
                     </label>
@@ -354,7 +386,9 @@ export function Plans() {
                   <th>Loại</th>
                   <th>Số tiền</th>
                   <th>Trạng thái</th>
+                  <th>Mã giao dịch</th>
                   <th>Thời gian</th>
+                  <th><span className="sr-only">Thao tác</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -366,9 +400,7 @@ export function Plans() {
                     <td>{PLAN_NAME[row.kind] || row.kind}</td>
                     <td>
                       {row.purpose === "ADDON"
-                        ? Number(row.slots || row.addonSlots || 0) > 0
-                          ? `Mua thêm ${Number(row.slots || row.addonSlots)} slot`
-                          : "Mua thêm slot"
+                        ? `${Number(row.packs || 1)} pack slot`
                         : row.purpose === "RENEW"
                           ? "Gia hạn cũ"
                           : "Mua gói"}
@@ -384,12 +416,28 @@ export function Plans() {
                       </span>
                     </td>
                     <td>
+                      <strong>{row.bankReference || "—"}</strong>
+                    </td>
+                    <td>
                       {paymentDateTime(row.paidAt || row.createdAt)}
                       <small>
                         {row.paidAt
                           ? "Thời điểm thanh toán"
                           : "Thời điểm tạo đơn"}
                       </small>
+                    </td>
+                    <td>
+                      {row.status === "PENDING" && (() => {
+                        const expired = row.expiresAt && Date.parse(row.expiresAt) <= Date.now();
+                        return <button
+                          className="ws-btn compact"
+                          disabled={expired || Boolean(resumingPayment)}
+                          onClick={() => void resumePayment(row)}
+                        >
+                          <CreditCard size={15} />
+                          {resumingPayment === String(row.orderCode) ? "Đang mở…" : expired ? "Đã hết hạn" : "Tiếp tục thanh toán"}
+                        </button>;
+                      })()}
                     </td>
                   </tr>
                 ))}

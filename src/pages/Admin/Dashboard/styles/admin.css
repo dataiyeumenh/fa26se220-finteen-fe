@@ -399,6 +399,20 @@
   gap: 22px;
   align-items: start;
 }
+.admin-grant-forms {
+  display: grid;
+  gap: 22px;
+}
+.admin-form-kicker {
+  color: #6d5cae;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+.admin-form h2 {
+  margin: 4px 0 0;
+  font-size: 19px;
+}
 .admin-form {
   display: grid;
   gap: 20px;
