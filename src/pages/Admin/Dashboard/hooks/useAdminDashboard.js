@@ -286,7 +286,7 @@ export function useAdminEntitlement() {
     setAccount(value);
     setNotice(null);
   };
-  const grant = async ({ kind, months, reason }) => {
+  const grant = async ({ kind, reason }) => {
     if (!account) return false;
     setBusy(true);
     setNotice(null);
@@ -294,7 +294,6 @@ export function useAdminEntitlement() {
       await auth.grantEntitlement({
         accountId: account.id,
         kind,
-        months,
         reason,
       });
       setNotice({
@@ -303,14 +302,43 @@ export function useAdminEntitlement() {
       });
       return true;
     } catch (error) {
+      const message = error?.code === 4008
+        ? "Tài khoản đã có gói loại này."
+        : errorMessage(error, "Không cấp được gói.");
       setNotice({
         type: "error",
-        text: errorMessage(error, "Không cấp được gói."),
+        text: message,
       });
       return false;
     } finally {
       setBusy(false);
     }
   };
-  return { account, busy, notice, chooseAccount, grant };
+  const grantPack = async ({ kind, packs, reason }) => {
+    if (!account) return false;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const result = await auth.grantEntitlementPack({
+        accountId: account.id,
+        kind,
+        packs,
+        reason,
+      });
+      setNotice({
+        type: "success",
+        text: `Đã cấp ${result.packs ?? packs} pack (${result.slots ?? "—"} slot) cho ${account.email}.`,
+      });
+      return true;
+    } catch (error) {
+      const message = error?.code === 3005
+        ? "Tài khoản chưa có gói gốc tương ứng."
+        : errorMessage(error, "Không cấp được pack.");
+      setNotice({ type: "error", text: message });
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { account, busy, notice, chooseAccount, grant, grantPack };
 }

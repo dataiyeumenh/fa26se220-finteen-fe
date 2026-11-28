@@ -129,11 +129,14 @@ try {
   reply = () => new Promise((resolve) => { resolveRequest = resolve; });
   await advance(2500); await advance(2500);
   assert(requests === 1, "Automatic requests overlap");
-  assert([...document.querySelectorAll("button")].some((button) => button.disabled && button.textContent.includes("Đang kiểm tra")), "Manual check was not disabled during an in-flight request");
+  const manualCheckButton = manualCheck();
+  assert(manualCheckButton && !manualCheckButton.disabled, "Automatic polling changed the visible manual-check state");
+  manualCheckButton.click(); await wait();
+  assert(requests === 1, "Manual check overlapped an automatic request");
   root.render(<div>Closed</div>); await wait();
   resolveRequest({ status: "PENDING" }); await wait(); await advance(10000);
   assert(requests === 1 && timers.size === 0, "Closed payment scheduled another request");
-  results.push("In-flight requests do not overlap; unmount prevents another poll");
+  results.push("Automatic polling stays visually quiet, requests do not overlap and unmount prevents another poll");
   assert(errors.length === 0, errors.join("; "));
   document.getElementById("production-result").textContent = JSON.stringify({ status: "PASS", results });
 } catch (error) {

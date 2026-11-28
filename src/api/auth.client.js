@@ -309,7 +309,7 @@ export function createAuthClient({
       /* Context remains in memory. */
     }
   }
-  function storeToken(result) {
+  function storeToken(result, { preserveActor = false } = {}) {
     if (!result?.accessToken || !(result.expiresIn > 0))
       throw new ApiError("Máy chủ chưa trả phiên đăng nhập hợp lệ.");
     revision++;
@@ -325,7 +325,16 @@ export function createAuthClient({
     persistSlot();
     persist();
     persistBrowserSession();
-    publish({ actor: null, entitlements: null, entitlementsLoading: false, learnerDashboard: null, learnerDashboardLoading: false, learnerDashboardError: "", loading: true, error: "" });
+    publish({
+      ...(preserveActor ? {} : { actor: null }),
+      entitlements: null,
+      entitlementsLoading: false,
+      learnerDashboard: null,
+      learnerDashboardLoading: false,
+      learnerDashboardError: "",
+      loading: !preserveActor,
+      error: "",
+    });
   }
   function syncBrowserSession() {
     if (!sharedStorage) return false;
@@ -626,12 +635,25 @@ export function createAuthClient({
       request("/api/auth/password/forgot", { body: { email: email.trim() } }),
     async changePassword(oldPassword, newPassword) {
       const token = session?.accessToken;
-      const result = await request("/api/auth/password/change", {
-        authenticated: true,
-        body: { oldPassword, newPassword },
-      });
+      let result;
+      try {
+        result = await request("/api/auth/password/change", {
+          authenticated: true,
+          body: { oldPassword, newPassword },
+        });
+      } catch (error) {
+        if (error?.code === 3002)
+          throw new ApiError(
+            "Mật khẩu hiện tại không đúng. Vui lòng nhập lại.",
+            error.code,
+            error.status,
+          );
+        throw error;
+      }
       if (session?.accessToken !== token) return;
-      storeToken(result);
+      // A password change rotates the token, but it is still the same account.
+      // Keeping the actor mounted lets AccountSettings retain its success notice.
+      storeToken(result, { preserveActor: true });
       await refresh();
     },
   };

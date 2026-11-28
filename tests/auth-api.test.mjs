@@ -273,7 +273,9 @@ test("wrong old password does not logout; change password immediately replaces b
   queue.push({ code: 3002, message: "Wrong password" });
   await assert.rejects(
     auth.changePassword("bad", "new-password"),
-    (e) => e.code === 3002,
+    (e) =>
+      e.code === 3002 &&
+      e.message === "Mật khẩu hiện tại không đúng. Vui lòng nhập lại.",
   );
   assert.ok(auth.getSnapshot().actor);
   queue.push(
@@ -281,6 +283,8 @@ test("wrong old password does not logout; change password immediately replaces b
     { code: 0, result: me },
   );
   await auth.changePassword("old", "new-password");
+  assert.ok(auth.getSnapshot().actor);
+  assert.equal(auth.getSnapshot().loading, false);
   assert.equal(calls.at(-1).headers.Authorization, "Bearer new-token");
   queue.push({ code: 3003, message: "Expired" });
   await assert.rejects(auth.refresh(), (e) => e.code === 3003);
@@ -355,6 +359,7 @@ test("admin API methods use the account token and documented payloads", async ()
     { code: 0, result: { subjectId: "account-1", roles: ["GAME_EDITOR"] } },
     { code: 0, result: { subjectId: "account-1", roles: [] } },
     { code: 0, result: {} },
+    { code: 0, result: { accountId: "account-1", kind: "PARENT", packs: 3, slots: 6 } },
     { code: 0, result: { kind: "PARENT", addonPrice: 49000 } },
   );
   await api.listPlans();
@@ -377,8 +382,13 @@ test("admin API methods use the account token and documented payloads", async ()
   await api.grantEntitlement({
     accountId: "00000000-0000-0000-0000-000000000001",
     kind: "TEACHER",
-    months: 6,
     reason: " Demo ",
+  });
+  await api.grantEntitlementPack({
+    accountId: "00000000-0000-0000-0000-000000000001",
+    kind: "PARENT",
+    packs: 3,
+    reason: " Đền bù ",
   });
   await api.setAddonPrice("PARENT", 49000);
   assert.equal(calls[2].headers.Authorization, undefined);
@@ -413,8 +423,14 @@ test("admin API methods use the account token and documented payloads", async ()
   assert.deepEqual(JSON.parse(calls[11].body), {
     accountId: "00000000-0000-0000-0000-000000000001",
     kind: "TEACHER",
-    months: 6,
     reason: "Demo",
+  });
+  assert.match(calls[12].url, /\/api\/entitlements\/grant-pack$/);
+  assert.deepEqual(JSON.parse(calls[12].body), {
+    accountId: "00000000-0000-0000-0000-000000000001",
+    kind: "PARENT",
+    packs: 3,
+    reason: "Đền bù",
   });
   for (const call of calls.slice(3))
     assert.equal(call.headers.Authorization, "Bearer account-token");
