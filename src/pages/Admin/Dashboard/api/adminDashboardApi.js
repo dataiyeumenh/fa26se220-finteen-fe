@@ -30,12 +30,20 @@ export const createAdminDashboardApi = (client) => ({
     client.accountRequest("/api/admin/roles/revoke", {
       body: { subjectId: subjectId.trim(), role, reason: reason.trim() },
     }),
-  grantEntitlement: ({ accountId, kind, months, reason }) =>
+  grantEntitlement: ({ accountId, kind, reason }) =>
     client.accountRequest("/api/entitlements/grant", {
       body: {
         accountId: accountId.trim(),
         kind,
-        months,
+        reason: reason.trim(),
+      },
+    }),
+  grantEntitlementPack: ({ accountId, kind, packs, reason }) =>
+    client.accountRequest("/api/entitlements/grant-pack", {
+      body: {
+        accountId: accountId.trim(),
+        kind,
+        packs: Math.floor(Number(packs)),
         reason: reason.trim(),
       },
     }),

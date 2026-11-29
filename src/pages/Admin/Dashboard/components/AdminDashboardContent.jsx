@@ -1045,15 +1045,26 @@ function RoleLogsTab() {
 }
 
 function GrantTab() {
-  const { account, busy, notice, chooseAccount, grant } = useAdminEntitlement();
-  const submit = async (event) => {
+  const { account, busy, notice, chooseAccount, grant, grantPack } = useAdminEntitlement();
+  const submitPlan = async (event) => {
     event.preventDefault();
     if (!account) return;
     const formElement = event.currentTarget;
     const form = new FormData(formElement);
     const saved = await grant({
       kind: form.get("kind"),
-      months: Number(form.get("months")),
+      reason: form.get("reason"),
+    });
+    if (saved) formElement.reset();
+  };
+  const submitPack = async (event) => {
+    event.preventDefault();
+    if (!account) return;
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+    const saved = await grantPack({
+      kind: form.get("kind"),
+      packs: Number(form.get("packs")),
       reason: form.get("reason"),
     });
     if (saved) formElement.reset();
@@ -1076,11 +1087,12 @@ function GrantTab() {
         <>
           <AccountCard account={account} />
           <div className="admin-grant-layout">
-            <form
-              className="admin-card admin-form"
-              onSubmit={(event) => void submit(event)}
-            >
-              <div className="admin-form-row">
+            <div className="admin-grant-forms">
+              <form className="admin-card admin-form" onSubmit={(event) => void submitPlan(event)}>
+                <div>
+                  <span className="admin-form-kicker">GÓI GỐC</span>
+                  <h2>Cấp quyền sử dụng vĩnh viễn</h2>
+                </div>
                 <label>
                   Loại gói
                   <select name="kind" defaultValue="PARENT">
@@ -1088,38 +1100,30 @@ function GrantTab() {
                     <option value="TEACHER">Giáo viên</option>
                   </select>
                 </label>
-                <label>
-                  Số tháng
-                  <input
-                    name="months"
-                    type="number"
-                    min="1"
-                    max="36"
-                    defaultValue="3"
-                    required
-                  />
-                </label>
-              </div>
-              <label>
-                Lý do cấp gói
-                <textarea
-                  name="reason"
-                  required
-                  maxLength="255"
-                  placeholder="Ví dụ: Tài khoản dùng thử cho buổi demo…"
-                />
-              </label>
-              <button className="admin-primary" disabled={busy}>
-                <Gift size={17} />
-                {busy ? "Đang cấp gói…" : "Xác nhận cấp gói"}
-              </button>
-            </form>
+                <label>Lý do cấp gói<textarea name="reason" required maxLength="255" placeholder="Ví dụ: Tài khoản dùng thử cho buổi demo…"/></label>
+                <button className="admin-primary" disabled={busy}><Gift size={17}/>{busy ? "Đang cấp…" : "Cấp gói vĩnh viễn"}</button>
+              </form>
+              <form className="admin-card admin-form" onSubmit={(event) => void submitPack(event)}>
+                <div>
+                  <span className="admin-form-kicker">MUA THÊM SLOT</span>
+                  <h2>Cấp pack thủ công</h2>
+                </div>
+                <div className="admin-form-row">
+                  <label>Loại gói<select name="kind" defaultValue="PARENT"><option value="PARENT">Phụ huynh (+2 slot/pack)</option><option value="TEACHER">Giáo viên (+20 slot/pack)</option></select></label>
+                  <label>Số pack<input name="packs" type="number" inputMode="numeric" min="1" max="1000" defaultValue="1" required/></label>
+                </div>
+                <label>Lý do cấp pack<textarea name="reason" required maxLength="255" placeholder="Ví dụ: Đền bù sự cố dịch vụ…"/></label>
+                <button className="admin-primary" disabled={busy}><Gift size={17}/>{busy ? "Đang cấp…" : "Xác nhận cấp pack"}</button>
+              </form>
+            </div>
             <aside className="admin-card admin-help">
               <ShieldCheck />
               <h2>Kiểm tra trước khi cấp</h2>
               <ul>
                 <li>Email và tên tài khoản phải đúng người nhận.</li>
-                <li>Thời hạn cho phép từ 1 đến 36 tháng.</li>
+                <li>Gói gốc được cấp vĩnh viễn và mỗi loại chỉ được cấp một lần.</li>
+                <li>Pack chỉ cấp cho tài khoản đã có gói gốc cùng loại.</li>
+                <li>Số lượng pack cho phép từ 1 đến 1.000.</li>
                 <li>Ghi lý do cụ thể để thuận tiện đối soát.</li>
                 <li>Gói có hiệu lực ngay sau khi máy chủ xác nhận.</li>
               </ul>

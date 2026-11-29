@@ -52,9 +52,9 @@ export default function PaymentResult({ payment: initialPayment, onClose }) {
       : `${String(Math.floor(secondsLeft / 3600)).padStart(2, "0")}:${String(Math.floor((secondsLeft % 3600) / 60)).padStart(2, "0")}:${String(secondsLeft % 60).padStart(2, "0")}`;
 
   useEffect(() => {
-    if (!initialPayment.qrCode) return undefined;
+    if (!payment.qrCode) return undefined;
     let active = true;
-    QRCode.toDataURL(initialPayment.qrCode, {
+    QRCode.toDataURL(payment.qrCode, {
       width: 320,
       margin: 2,
       errorCorrectionLevel: "M",
@@ -71,7 +71,7 @@ export default function PaymentResult({ payment: initialPayment, onClose }) {
     return () => {
       active = false;
     };
-  }, [initialPayment.qrCode]);
+  }, [payment.qrCode]);
 
   const check = useCallback(
     async (manual = false) => {
@@ -84,12 +84,21 @@ export default function PaymentResult({ payment: initialPayment, onClose }) {
         return "EXPIRED";
       }
       inFlight.current = true;
-      setChecking(true);
+      // Automatic polling must stay visually quiet. Toggling the manual
+      // loading state every 2.5 seconds makes the button text and modal layout
+      // jump even though nothing has changed.
+      if (manual) setChecking(true);
       try {
         const latest = await workspaceApi.getPayment(initialPayment.orderCode);
-        const next = { ...paymentRef.current, ...latest };
-        paymentRef.current = next;
-        setPayment(next);
+        const currentPayment = paymentRef.current;
+        const changed = Object.entries(latest || {}).some(
+          ([key, value]) => currentPayment[key] !== value,
+        );
+        if (changed) {
+          const next = { ...currentPayment, ...latest };
+          paymentRef.current = next;
+          setPayment(next);
+        }
         consecutiveErrors.current = 0;
         setPollingPaused(false);
         setError("");
@@ -108,7 +117,7 @@ export default function PaymentResult({ payment: initialPayment, onClose }) {
         return "ERROR";
       } finally {
         inFlight.current = false;
-        setChecking(false);
+        if (manual) setChecking(false);
       }
     },
     [initialPayment.orderCode],

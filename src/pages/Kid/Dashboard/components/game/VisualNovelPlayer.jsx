@@ -53,6 +53,8 @@ import {
 } from "./miniGameRules";
 import {
   buildChapterBatch,
+  chapterNumberOf,
+  clearPendingChapterBatch,
   flushPendingBatches,
   submitChapterBatch,
 } from "./playBatch.js";
@@ -933,7 +935,13 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
     const initial = preview ? initialPreviewProgress(data, data.scenes[0]?.id)
       : initialNovelProgress(data, resolveNavigableSceneIndex(0));
     progressClearedRef.current = false;
-    if (!preview) clearBrowserNovelProgress(data, progressOwner);
+    if (!preview) {
+      clearPendingChapterBatch(learnerCode, {
+        chapter: chapterNumberOf(data),
+        releaseVersion: playLog.releaseVersion || data.releaseVersion,
+      });
+      clearBrowserNovelProgress(data, progressOwner);
+    }
     checkpointRef.current = initial;
     if (!preview) saveBrowserNovelProgress(data, initial, progressOwner);
     committedDecisionsRef.current.clear();
