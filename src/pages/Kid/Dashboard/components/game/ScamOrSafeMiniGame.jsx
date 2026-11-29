@@ -74,7 +74,7 @@ export function ScamOrSafeMiniGame({
         <img src={config.rounds[round].image} alt="" />
         <div>
           <span>{config.eyebrow}</span>
-          <h2>{config.heading}</h2>
+          <h2 data-studio-game-field="config.heading">{config.heading}</h2>
           <p>{config.subheading}</p>
         </div>
       </header>

@@ -205,7 +205,7 @@ export function SavingsRaceMiniGame({ game, onComplete, className }) {
           <span className="c2-eyebrow">
             <Coins size={16} /> {t.eyebrow ?? "KHU VƯỜN TIẾT KIỆM"}
           </span>
-          <h2>{t.heading ?? "Gom tiền nhỏ, chạm ước mơ"}</h2>
+          <h2 data-studio-game-field="texts.heading">{t.heading ?? "Gom tiền nhỏ, chạm ước mơ"}</h2>
           <p>
             {t.intro != null
               ? fill(t.intro, { avoid, duration, goal })

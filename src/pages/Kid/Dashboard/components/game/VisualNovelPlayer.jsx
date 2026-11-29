@@ -1,4 +1,6 @@
-import { MINI_GAME_FRAMES, miniGameKindOf } from "./miniGameFrames.js";
+import { InspectPaperDialog } from './InspectPaperDialog';
+import { LEGACY_INSPECT_STYLE } from './inspectHotspot.js';
+import { MINI_GAME_FRAMES, miniGameKindOf, MINI_GAME_PRESENTATION as MINI_GAME_PROPS } from "./miniGameFrames.js";
 import {
   evaluateCondition,
   optionLockReason,
@@ -61,6 +63,7 @@ import {
 import { normalizeChapter } from "./chapterShape.js";
 import { buildChildChapterReport, firstMiniGameScore } from "./chapterReport.js";
 import SceneVoice from "./SceneVoice.jsx";
+import { initialPreviewProgress } from "./visualNovelPreview.js";
 
 // Khung mini-game theo `game.kind` (bộ khuôn BE: scene-schema.json → minigameKinds). Dữ liệu cũ chưa có kind (bản 1.1.0)
 // tra theo id cũ (legacyIds của khuôn). Kind lạ → báo chưa có khung, không rơi im lặng vào Cần / Muốn.
@@ -72,14 +75,7 @@ const PROGRESS_KINDS = new Set([
   "SCAM_OR_SAFE",
   "FUTURE_PLAN",
 ]);
-const MINI_GAME_PROPS = {
-  NEED_WANT: { className: "h-full", immersive: true },
-  BUDGET_BUILDER: { className: "h-full" },
-  SAVINGS_RACE: { className: "h-full" },
-  CAREER_MATCH: { className: "h-full" },
-  SMART_SHOPPING: { className: "h-full" },
-  COMPOUND_TIMELINE: { className: "h-full" },
-};
+
 
 function applyStatEffects(current, effects = {}) {
   const next = { ...current };
@@ -223,7 +219,7 @@ function EndingReport({ report }) {
   );
 }
 
-export function VisualNovelPlayer({ data: rawData, progressOwner = null, learnerCode = null }) {
+export function VisualNovelPlayer({ data: rawData, progressOwner = null, learnerCode = null, preview = false, startSceneId, portalContainer, onExit, onEditScene }) {
   const navigate = useNavigate();
   const data = useMemo(() => normalizeChapter(rawData), [rawData]);
   // Cấu hình mini-game FUTURE_PLAN của chương (nếu có): settlement / bảng kế hoạch cấp chương đọc số liệu từ đây.
@@ -234,6 +230,7 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
     [data],
   );
   const [savedProgress] = useState(() => {
+    if (preview) return initialPreviewProgress(data, startSceneId);
     return loadBrowserNovelProgress(data, progressOwner);
   });
   const checkpointRef = useRef(savedProgress || initialNovelProgress(data));
@@ -270,6 +267,7 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
   const preloadingImageRef = useRef(new Map());
 
   const [voiceEnabled, setVoiceEnabled] = useState(() => {
+    if (preview) return true;
     try { return localStorage.getItem("finteen:voice-enabled") !== "false"; }
     catch { return true; }
   });
@@ -395,7 +393,7 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
     choiceLedger,
   });
 
-  const resolveNavigableSceneIndex = (startIndex) => {
+  const resolveNavigableSceneIndex = (startIndex, context = conditionContext()) => {
     let index = startIndex;
     let guard = 0;
 
@@ -407,7 +405,7 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
 
       const branchResult = evaluateCondition(
         candidate.condition,
-        conditionContext(),
+        context,
         "scene",
       );
       const targetId = branchResult
@@ -527,9 +525,11 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
 
   // Tới cảnh kết → gửi lô lên BE (POST /api/play/chapter); mở game → gửi bù lô còn treo. Không chặn trẻ chơi tiếp.
   useEffect(() => {
+    if (preview) return;
     void flushPendingBatches(learnerCode);
-  }, [learnerCode]);
+  }, [learnerCode, preview]);
   useEffect(() => {
+    if (preview) return;
     if (scene?.type !== "ending" || isReviewing || batchSentRef.current) return;
     batchSentRef.current = true;
     const batch = buildChapterBatch(data, playLog, miniGameResults);
@@ -555,7 +555,7 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
           outcome.failed,
         );
     });
-  }, [scene?.type, isReviewing, data, playLog, miniGameResults, learnerCode, navigate, progressOwner]);
+  }, [scene?.type, isReviewing, data, playLog, miniGameResults, learnerCode, navigate, progressOwner, preview]);
 
   const miniGameKind =
     scene?.type === "minigame" ? miniGameKindOf(scene.game) : undefined;
@@ -571,10 +571,10 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
       (scene.type !== "minigame" || Boolean(miniGameDoneByScene[scene.id])) &&
       scene.type !== "choice" &&
       !hasChoiceOptions &&
-      sceneIndex < totalScenes - 1);
+      (sceneIndex < totalScenes - 1 || typeof sceneIndexById[scene.nextSceneId] === 'number'));
 
-  const goToSceneIndex = (nextIndex) => {
-    const resolved = resolveNavigableSceneIndex(nextIndex);
+  const goToSceneIndex = (nextIndex, context) => {
+    const resolved = resolveNavigableSceneIndex(nextIndex, context);
     setScenePath((current) => [...current, resolved]);
   };
 
@@ -615,7 +615,7 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
     nextTransition?.();
   };
 
-  const goNext = (completedInspection = null) => {
+  const goNext = (completedInspection = null, completedContext = {}) => {
     if (isReviewing) {
       setReviewOffset((offset) => Math.max(0, offset - 1));
       return;
@@ -628,6 +628,7 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
       );
     if (!canGoNext && !completedRequired) return;
 
+    let nextMoney = completedContext.money ?? money;
     if (data.metadata?.chapterId === "CH08" && scene.marketSettlement) {
       const settlement = chapterEightSettlement(
         futurePlan.portfolio,
@@ -643,11 +644,23 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
           ...previous,
           [settlement.eventId]: true,
         }));
+        nextMoney = Math.max(0, nextMoney + settlement.delta);
         setMoney((previous) => Math.max(0, previous + settlement.delta));
         if (settlement.delta) setMoneyFx(settlement.delta);
       }
     }
 
+    // React batches the state updates below. A conditional immediately after
+    // this scene must evaluate the completed scene's flags and scores.
+    const nextContext = {
+      ...conditionContext(),
+      ...completedContext,
+      flags: { ...(completedContext.flags || flags), ...scene.setFlags },
+      stats: scene.effects && !sceneActionApplied[scene.id]
+        ? applyStatEffects(stats, scene.effects) : stats,
+      money: nextMoney,
+      inspectedIds: completedInspection ? { ...inspectedIds, [completedInspection]: true } : inspectedIds,
+    };
     runTransitionWithEffects({
       sceneId: scene.id,
       effects: scene.effects,
@@ -659,12 +672,12 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
           scene.nextSceneId &&
           typeof sceneIndexById[scene.nextSceneId] === "number"
         ) {
-          goToSceneIndex(sceneIndexById[scene.nextSceneId]);
+          goToSceneIndex(sceneIndexById[scene.nextSceneId], nextContext);
           return;
         }
 
         const nextIndex = Math.min(sceneIndex + 1, totalScenes - 1);
-        goToSceneIndex(nextIndex);
+        goToSceneIndex(nextIndex, nextContext);
       },
     });
   };
@@ -705,6 +718,7 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
       return;
     }
     const popup = inspectPopup;
+    let nextMoney = money;
     if (popup.id && popup.cards)
       setInspectedIds((prev) => ({ ...prev, [popup.id]: true }));
     if (Array.isArray(popup.moneyEvents)) {
@@ -728,13 +742,14 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
             ]),
           ),
         }));
+        nextMoney = Math.max(0, money + delta);
         setMoney((prev) => Math.max(0, prev + delta));
         if (delta) setMoneyFx(delta);
       }
     }
     if (popup.setFlags) setFlags((prev) => ({ ...prev, ...popup.setFlags }));
     setInspectPopup(null);
-    if (popup.autoNextSceneOnClose) goNext(popup.id);
+    if (popup.autoNextSceneOnClose) goNext(popup.id, { flags: { ...flags, ...popup.setFlags }, money: nextMoney });
   };
 
   const selectChoice = (option) => {
@@ -927,18 +942,21 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
   };
 
   const restart = () => {
-    const initial = initialNovelProgress(data, resolveNavigableSceneIndex(0));
+    const initial = preview ? initialPreviewProgress(data, data.scenes[0]?.id)
+      : initialNovelProgress(data, resolveNavigableSceneIndex(0));
     progressClearedRef.current = false;
-    clearPendingChapterBatch(learnerCode, {
-      chapter: chapterNumberOf(data),
-      releaseVersion: playLog.releaseVersion || data.releaseVersion,
-    });
-    clearBrowserNovelProgress(data, progressOwner);
+    if (!preview) {
+      clearPendingChapterBatch(learnerCode, {
+        chapter: chapterNumberOf(data),
+        releaseVersion: playLog.releaseVersion || data.releaseVersion,
+      });
+      clearBrowserNovelProgress(data, progressOwner);
+    }
     checkpointRef.current = initial;
-    saveBrowserNovelProgress(data, initial, progressOwner);
+    if (!preview) saveBrowserNovelProgress(data, initial, progressOwner);
     committedDecisionsRef.current.clear();
     marketSettlementAppliedRef.current = false;
-    setScenePath([resolveNavigableSceneIndex(0)]);
+    setScenePath(initial.scenePath);
     setMiniGameDoneByScene({});
     setSceneActionApplied({});
     setStats(data.initialStats || {});
@@ -1010,6 +1028,7 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
   useEffect(() => {
     // A choice with a stats popup commits atomically after the player acknowledges it.
     // Until then keep the previous checkpoint, so reload cannot omit its delta.
+    if (preview) return;
     if (pendingEffects || progressClearedRef.current) return;
     const checkpoint = {
       scenePath,
@@ -1033,6 +1052,7 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
     saveBrowserNovelProgress(data, checkpoint, progressOwner);
   }, [
     data,
+    preview,
     progressOwner,
     pendingEffects,
     scenePath,
@@ -1053,6 +1073,7 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
   ]);
 
   useEffect(() => {
+    if (preview) return;
     const flush = () => {
       if (progressClearedRef.current) return;
       saveBrowserNovelProgress(data, checkpointRef.current, progressOwner);
@@ -1067,7 +1088,7 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
       window.removeEventListener("pagehide", flush);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [data, progressOwner]);
+  }, [data, progressOwner, preview]);
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -1175,6 +1196,7 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
       ref={gameContainerRef}
       className="vn-player"
       data-scene-id={scene.id}
+      data-preview={preview || undefined}
       onPointerDownCapture={collapseMenuOnGameClick}
     >
       <header className="vn-toolbar">
@@ -1182,6 +1204,9 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
           <SceneVoice key={`${scene.id}:${scene.voiceUrl}`} src={scene.voiceUrl} />
         )}
         <div className="vn-toolbar-left">
+          {preview && <button type="button" className="vn-icon-button" onClick={onExit} aria-label="Quay lại trình soạn">
+            <ArrowLeft size={18} /><span className="vn-control-label">Về trình soạn</span>
+          </button>}
           <details ref={menuDetailsRef} className="vn-details vn-menu">
             <summary
               className="vn-icon-button vn-menu-trigger"
@@ -1217,20 +1242,20 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
                   onClick={() => {
                     const enabled = !voiceEnabled;
                     setVoiceEnabled(enabled);
-                    try { localStorage.setItem("finteen:voice-enabled", String(enabled)); }
+                    try { if (!preview) localStorage.setItem("finteen:voice-enabled", String(enabled)); }
                     catch { /* Keep preference for this game session. */ }
                   }}
                 >
                   Giọng đọc: {voiceEnabled ? "Bật" : "Tắt"}
                 </button>
-                <Link
+                {preview ? <button type="button" className="vn-icon-button" onClick={() => onEditScene?.(scene.id)}>Sửa cảnh này</button> : <Link
                   to="/dashboard/kid/lessons"
                   className="vn-icon-button"
                   aria-label="Về bản đồ chương"
                   title="Về bản đồ chương"
                 >
                   <ArrowLeft size={18} />
-                </Link>
+                </Link>}
                 <button
                   type="button"
                   onClick={toggleFullscreen}
@@ -1370,6 +1395,7 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
               scene.inspect && (
                 <button
                   className="vn-inspect-button"
+                  style={LEGACY_INSPECT_STYLE}
                   onClick={(event) => {
                     event.stopPropagation();
                     openInspect(scene.inspect);
@@ -1596,9 +1622,9 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
                   Xem lại và sửa kế hoạch
                 </button>
               )}
-              <Link to="/dashboard/kid/lessons" className="vn-ending-exit">
+              {preview ? <button type="button" className="vn-ending-exit" onClick={onExit}>Quay lại trình soạn</button> : <Link to="/dashboard/kid/lessons" className="vn-ending-exit">
                 Quay lại bản đồ chương
-              </Link>
+              </Link>}
             </section>
           </div>
         ) : (
@@ -1679,62 +1705,7 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
         />
       )}
       {inspectPopup && !inspectPopup.cards && (
-        <div className="vn-inspect-modal">
-          <div
-            className="vn-inspect-paper"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="vn-inspect-title"
-          >
-            <div className="flex items-start justify-between mb-4">
-              <h3 id="vn-inspect-title" className="vn-inspect-title">
-                {inspectPopup.buttonText}
-              </h3>
-              <button
-                onClick={closeInspectPopup}
-                className="vn-inspect-close"
-                aria-label="Đóng"
-              >
-                ×
-              </button>
-            </div>
-            {inspectPopup.popupImage && (
-              <img
-                src={inspectPopup.popupImage}
-                alt={inspectPopup.buttonText}
-                className="w-full rounded-lg mb-4 max-h-96 object-contain"
-              />
-            )}
-            {inspectPopup.popupImages?.length > 0 && (
-              <div className="vn-popup-grid">
-                {inspectPopup.popupImages.map((image) => (
-                  <figure key={image.src}>
-                    <img
-                      src={image.src}
-                      alt={image.caption || inspectPopup.buttonText}
-                    />
-                    {image.caption && <figcaption>{image.caption}</figcaption>}
-                    {image.description && (
-                      <p
-                        style={{
-                          fontSize: "13px",
-                          color: "#ffffffcc",
-                          margin: "4px 0 0 0",
-                        }}
-                      >
-                        {image.description}
-                      </p>
-                    )}
-                  </figure>
-                ))}
-              </div>
-            )}
-            <p className="vn-inspect-note">{inspectPopup.dataText}</p>
-            <button onClick={closeInspectPopup} className="vn-inspect-done">
-              Đóng
-            </button>
-          </div>
-        </div>
+        <InspectPaperDialog inspect={inspectPopup} onClose={closeInspectPopup} />
       )}
       {pendingEffects && (
         <div className="absolute inset-0 z-[60] bg-black/45 backdrop-blur-sm flex items-center justify-center p-4">
@@ -1753,6 +1724,6 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
         </div>
       )}
     </div>,
-    document.body,
+    portalContainer || document.body,
   );
 }

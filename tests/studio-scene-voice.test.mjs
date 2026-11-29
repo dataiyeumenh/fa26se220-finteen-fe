@@ -1,8 +1,45 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { defaultSceneVoice, normalizeVoiceReading, patchSceneVoice, pendingVoiceBatch, sceneVoicePlayback, voiceBatchItems, voiceClipUrl, withSceneVoicePlayback } from "../src/features/studio/sceneVoice.js";
+import { defaultSceneVoice, normalizeVoiceReading, patchSceneVoice, pendingVoiceBatch, sceneVoicePlayback, voiceBatchItems, voiceClipUrl, voiceHintApplicable, withSceneVoicePlayback } from "../src/features/studio/sceneVoice.js";
 
 const scene = { text: "Old dialogue", spokenText: "Old reading", voiceUrl: "old.mp3", speakerId: "AN" };
+
+test('AI suggestions are rejected after the source dialogue or reading changes', () => {
+  const source = { id: 'S1', text: 'Giá 250.000đ' };
+  const hint = { sceneId: 'S1', text: source.text, suggestion: 'Giá hai trăm năm mươi nghìn đồng', sourceSpokenText: null };
+  assert.equal(voiceHintApplicable(source, hint), true);
+  assert.equal(voiceHintApplicable({ ...source, text: 'Giá 300.000đ' }, hint), false);
+  assert.equal(voiceHintApplicable({ ...source, spokenText: 'Cách đọc đã chỉnh tay' }, hint), false);
+  assert.equal(voiceHintApplicable(undefined, hint), false);
+  assert.equal(voiceHintApplicable({ ...source, id: 'OTHER' }, hint), false);
+  assert.equal(voiceHintApplicable(source, { ...hint, suggestion: '' }), false);
+});
+
+test('adding an AI base reading preserves existing private dialogue and its own reading', async () => {
+  const { previewPersonalization } = await import('../src/features/studio/variantOps.js');
+  const source = { id: 'S1', text: 'Tai nghe giá 250.000đ', voiceUrl: 'base-old.mp3', variants: {
+    'interest:SPORT': { text: 'Giày giá 250.000đ' },
+    'interest:MUSIC': { text: 'Đàn giá 250.000đ', spokenText: 'Đàn giá hai trăm năm mươi nghìn đồng', voiceUrl: 'music.mp3' },
+  } };
+  const result = patchSceneVoice(source, { spokenText: 'Tai nghe giá hai trăm năm mươi nghìn đồng' });
+  assert.equal(result.voiceUrl, undefined);
+  assert.equal(result.variants['interest:SPORT'].spokenText, 'Giày giá 250.000đ');
+  assert.equal(result.variants['interest:MUSIC'].voiceUrl, 'music.mp3');
+  const sport = previewPersonalization({ scenes: [result] }, { interest: 'SPORT' }).scenes[0];
+  assert.equal(sport.spokenText, sport.text);
+  assert.equal(source.variants['interest:SPORT'].spokenText, undefined);
+});
+
+test('base dialogue edits invalidate clips and readings inherited by appearance variants', () => {
+  const source = { id: 'S1', text: 'Câu cũ', voiceUrl: 'base-old.mp3', variants: {
+    'gender:FEMALE': { speaker: 'Mai', spokenText: 'Đọc câu cũ', voiceUrl: 'female-old.mp3' },
+    'interest:SPORT': { text: 'Câu thể thao', spokenText: 'Đọc thể thao', voiceUrl: 'sport.mp3' },
+  } };
+  const result = patchSceneVoice(source, { text: 'Câu mới' });
+  assert.equal(result.variants['gender:FEMALE'].spokenText, undefined);
+  assert.equal(result.variants['gender:FEMALE'].voiceUrl, undefined);
+  assert.equal(result.variants['interest:SPORT'].voiceUrl, 'sport.mp3');
+});
 
 test('character default links edited dialogue when male and female recordings both exist', () => {
   const base = { id: 'S1', speakerId: 'AN', text: 'Base', voiceUrl: 'base.mp3' };

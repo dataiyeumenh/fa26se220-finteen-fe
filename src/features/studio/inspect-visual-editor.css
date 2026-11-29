@@ -1,0 +1,57 @@
+.inspect-authoring-dialog.content-authoring-dialog[data-dialog-layout="studio-content"] { width: min(1260px, calc(100vw - 32px)); max-width: 1260px; font-size: 14px; color: var(--ink); }
+.inspect-authoring-dialog .studio-dialog-title { font-size: 20px; font-weight: 650; }
+.inspect-authoring-dialog > .content-authoring-body { padding: 0; }
+.inspect-editor-tabs { display: flex; gap: 8px; padding: 12px 20px; background: white; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 4; }
+.inspect-editor-tabs button, .inspect-visual-toolbar button, .inspect-visual-properties button, .inspect-authoring-dialog > footer button, .inspect-preview-empty button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; border: 1px solid var(--line); border-radius: 8px; background: #fff; padding: 7px 12px; color: var(--ink); font: inherit; cursor: pointer; }
+.inspect-authoring-dialog > footer button.is-primary { background: var(--accent); color: white; border-color: var(--accent); font-weight: 600; }
+.inspect-editor-tabs button[aria-selected=true] { background: #e6f3ed; border-color: #0a8362; color: #096c51; }
+.inspect-editor-advanced { display: grid; gap: 18px; padding: 20px; }
+.inspect-visual-toolbar { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 12px 20px; border-bottom: 1px solid var(--line); }
+.inspect-visual-toolbar > span { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+.inspect-visual-toolbar > button { flex-shrink: 0; }
+.inspect-visual-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
+.inspect-visual-preview { position: relative; isolation: isolate; min-width: 0; background: #34483d; padding: 22px; min-height: 460px; align-self: stretch; overflow: hidden; font-family: 'Be Vietnam Pro', sans-serif; }
+.inspect-visual-preview .ch5-modal, .inspect-visual-preview .vn-inspect-modal { position: relative; inset: auto; width: 100%; min-height: 420px; background: transparent; padding: 0; backdrop-filter: none; }
+.inspect-visual-preview .phone-inspect-dialog { height: min(760px, calc(100dvh - 290px)); min-height: 520px; }
+.inspect-visual-preview .ch5-dialog, .inspect-visual-preview .vn-inspect-paper { max-height: 700px; }
+.inspect-visual-preview .phone-inspect-modal { padding: 0; }
+.inspect-visual-preview .inspect-edit-target { cursor: pointer; border-radius: 3px; outline: 1px dashed #388c7780; outline-offset: 2px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.inspect-visual-preview .inspect-edit-target:hover, .inspect-visual-preview .inspect-edit-target:focus-visible, .inspect-visual-preview .inspect-edit-target.is-selected { outline: 2px solid #0d9a73; outline-offset: 3px; background: #18ae7912; }
+.inspect-edit-target[data-empty=true] { opacity: .65; font-size: 12px; }
+.inspect-visual-preview .inspect-edit-image { display: block; width: 100%; background: transparent; border: 2px dashed #78a68d; padding: 4px; border-radius: 10px; cursor: pointer; }
+.inspect-edit-image > img { max-width: 100%; max-height: 340px; margin: auto; object-fit: contain; }
+.inspect-edit-image > span { display: block; padding: 40px; color: #5e7e68; }
+.inspect-visual-properties { display: grid; align-content: start; gap: 18px; padding: 18px; background: white; min-width: 0; }
+.inspect-properties-group { display: grid; gap: 18px; min-width: 0; padding: 0; margin: 0; border: 0; }
+.inspect-visual-properties input, .inspect-visual-properties textarea, .inspect-visual-properties select { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; color: var(--ink); background: #fff; min-width: 0; width: 100%; }
+.inspect-visual-properties textarea { resize: vertical; line-height: 1.7; }
+.inspect-selected-field { display: grid; gap: 10px; border: 1px solid #a7cebc; border-radius: 10px; padding: 12px; background: #f2faf5; }
+.inspect-selected-field h3 { font-size: 13px; font-weight: 600; line-height: 1.5; margin: 0; }
+.inspect-selected-field > img { width: 100%; max-height: 180px; object-fit: contain; }
+.inspect-selected-field > small, .inspect-selection-help { color: var(--muted); font-size: 12px; line-height: 1.7; }
+.inspect-visual-structure, .inspect-visual-list, .inspect-visual-extra { display: grid; gap: 10px; min-width: 0; }
+.inspect-visual-list > div:first-child { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.inspect-visual-list h4 { font-size: 13px; font-weight: 600; }
+.inspect-visual-list-row { display: grid; gap: 4px; border: 1px solid var(--line); border-radius: 8px; padding: 5px; }
+.inspect-visual-properties .inspect-visual-item-name { border: 0; justify-content: start; text-align: left; overflow-wrap: anywhere; }
+.inspect-visual-item-actions { display: flex; gap: 4px; }
+.inspect-visual-properties .inspect-visual-item-actions button { min-height: 28px; padding: 4px 9px; }
+.inspect-visual-properties button:disabled { opacity: .35; cursor: not-allowed; }
+.inspect-change-layout { border-top: 1px solid var(--line); padding-top: 12px; }
+.inspect-change-layout summary { color: var(--muted); cursor: pointer; font-size: 13px; }
+.inspect-change-layout p { font-size: 12px; line-height: 1.65; color: var(--muted); margin: 10px 0; }
+.inspect-preview-empty { display: grid; place-content: center; gap: 12px; text-align: center; color: #fff; min-height: 420px; }
+.inspect-plan-note { padding: 14px; background: #fff7d9; color: #695a30; font-size: 13px; border-radius: 8px; margin-top: 16px; }
+@media (min-width: 801px) {
+  .inspect-visual-properties { max-height: max(560px, calc(100dvh - 280px)); overflow: auto; overscroll-behavior: contain; }
+  .inspect-visual-toolbar { position: sticky; top: 61px; z-index: 3; background: #f7faf8; }
+}
+@media (max-width: 800px) {
+  .inspect-visual-layout { grid-template-columns: minmax(0, 1fr); }
+  .inspect-visual-preview { padding: 14px; }
+  .inspect-visual-preview .phone-inspect-dialog { min-height: 540px; height: 640px; max-width: 430px; }
+  .inspect-visual-toolbar { padding: 12px; flex-wrap: wrap; }
+  .inspect-editor-tabs { padding: 12px; flex-wrap: wrap; }
+  .inspect-authoring-dialog .studio-dialog-actions > .studio-muted { flex: 0 0 100%; }
+  .inspect-authoring-dialog .studio-dialog-actions > button { flex: 1; }
+}

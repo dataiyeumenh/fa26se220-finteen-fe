@@ -3,30 +3,37 @@ import { affordabilityAt } from "./loanDetectiveRules.js";
 import { gradeReflection } from "./compoundTimelineRules";
 import { PhoneInspectDialog } from "./PhoneInspectDialog.jsx";
 import "./compound-timeline.css";
+import './loan-detective.css';
 import { fill } from "./shoppingMissionRules.js";
+import { InspectField } from './InspectField';
 
 // Cards are read-only evidence. Reading never grants choice points or stats.
-export function InspectCardsDialog({ inspect, onClose }) {
+export function InspectCardsDialog({ inspect, onClose, editor }) {
   return inspect.layout === "phone" ? (
-    <PhoneInspectDialog inspect={inspect} onClose={onClose} />
+    <PhoneInspectDialog inspect={inspect} onClose={onClose} editor={editor} />
   ) : (
-    <EvidenceCardsDialog inspect={inspect} onClose={onClose} />
+    <EvidenceCardsDialog inspect={inspect} onClose={onClose} editor={editor} />
   );
 }
 
-function EvidenceCardsDialog({ inspect, onClose }) {
+function EvidenceCardsDialog({ inspect, onClose, editor }) {
   const dialog = useRef(null);
   const [active, setActive] = useState(null);
-  const [seen, setSeen] = useState([]);
+  const [seen, setSeen] = useState(editor && !editor.readOnly ? [inspect.cards[0]?.id].filter(Boolean) : []);
+  const editing = Boolean(editor);
+  const activeId = editor?.activeCardId || active;
+  const field = (path, value, label, type) => <InspectField editor={editor} path={path} value={value} label={label} type={type} />;
   useEffect(() => {
+    if (editing) return;
     const previous = document.activeElement;
     dialog.current?.querySelector("button")?.focus();
     return () => previous?.focus();
-  }, []);
+  }, [editing]);
   const done =
     Boolean(inspect.reviewOnly || inspect.cashflows) ||
     inspect.cards.every((card) => seen.includes(card.id));
   function keys(event) {
+    if (editor) return;
     if (event.key === "Escape") {
       event.stopPropagation();
       if (done) onClose();
@@ -49,30 +56,30 @@ function EvidenceCardsDialog({ inspect, onClose }) {
     <div className="ch5-modal">
       <section
         ref={dialog}
-        role="dialog"
-        aria-modal="true"
+        role={editor ? 'region' : 'dialog'}
+        aria-modal={editor ? undefined : 'true'}
         aria-labelledby="ch5-inspect-title"
         className="ch5-dialog"
         onKeyDown={keys}
       >
         <header className="ch5-inspect-heading">
-          <span>{inspect.eyebrow ?? "SỔ TAY KHÁM PHÁ CỦA AN"}</span>
-          <h3 id="ch5-inspect-title">{inspect.buttonText}</h3>
+          <span>{field(['eyebrow'], inspect.eyebrow ?? "SỔ TAY KHÁM PHÁ CỦA AN", 'dòng mở đầu')}</span>
+          <h3 id="ch5-inspect-title">{field(['buttonText'], inspect.buttonText, 'tiêu đề bảng thông tin')}</h3>
           <p>
-            {inspect.subtitle ?? (inspect.cashflows
+            {field(['subtitle'], inspect.subtitle ?? (inspect.cashflows
               ? "Thu nhập − tiền sinh hoạt − tiền trả gói B = tiền còn lại."
-              : "Chạm vào từng thẻ để đọc. Thẻ đã xem sẽ được đánh dấu ✓.")}
+              : "Chạm vào từng thẻ để đọc. Thẻ đã xem sẽ được đánh dấu ✓."), 'hướng dẫn mở thẻ')}
           </p>
         </header>
-        {inspect.dataText && (
-          <p className="ch5-inspect-context">{inspect.dataText}</p>
+        {(inspect.dataText || editor) && (
+          <p className="ch5-inspect-context">{field(['dataText'], inspect.dataText, 'lời giới thiệu bảng thông tin')}</p>
         )}
         {inspect.shared && (
           <aside className="inspect-shared" aria-label={inspect.shared.label}>
-            <b>{inspect.shared.label}</b>
+            <b>{field(['shared', 'label'], inspect.shared.label, 'tiêu đề thông tin chung')}</b>
             <ul>
-              {inspect.shared.items.map((item) => (
-                <li key={item}>{item}</li>
+              {inspect.shared.items.map((item, index) => (
+                <li key={index}>{field(['shared', 'items', index], item, `thông tin chung ${index + 1}`)}</li>
               ))}
             </ul>
           </aside>
@@ -83,9 +90,10 @@ function EvidenceCardsDialog({ inspect, onClose }) {
               <button
                 key={card.id}
                 aria-label={card.label}
-                aria-pressed={active === card.id}
+                aria-pressed={activeId === card.id}
                 onClick={() => {
                   setActive(card.id);
+                  editor?.onActiveCard?.(card.id);
                   setSeen((prev) => [...new Set([...prev, card.id])]);
                 }}
               >
@@ -104,7 +112,7 @@ function EvidenceCardsDialog({ inspect, onClose }) {
             ))}
           </nav>
         )}
-        {!inspect.cashflows && !active && (
+        {!inspect.cashflows && !activeId && (
           <div className="ch5-inspect-empty">
             <span aria-hidden="true">✦</span>
             <p>
@@ -117,24 +125,24 @@ function EvidenceCardsDialog({ inspect, onClose }) {
         {inspect.cashflows && (
           <>
             <div className="loan-affordability-cards">
-              {inspect.cashflows.map((flow) => {
+              {inspect.cashflows.map((flow, index) => {
                 const budget = affordabilityAt(flow);
                 const cash = (n) => `${n.toLocaleString("vi-VN")}đ`;
                 return (
                   <article key={flow.id} className="loan-affordability-card">
-                    <h4>{flow.label}</h4>
+                    <h4>{field(['cashflows', index, 'label'], flow.label, `tên tình huống ${index + 1}`)}</h4>
                     <dl>
                       <div>
                         <dt>Thu nhập</dt>
-                        <dd>{cash(budget.income)}</dd>
+                        <dd>{field(['cashflows', index, 'income'], cash(budget.income), `thu nhập tình huống ${index + 1}`, 'number')}</dd>
                       </div>
                       <div>
                         <dt>Tiền sinh hoạt</dt>
-                        <dd>− {cash(budget.essentials)}</dd>
+                        <dd>− {field(['cashflows', index, 'essentials'], cash(budget.essentials), `chi sinh hoạt tình huống ${index + 1}`, 'number')}</dd>
                       </div>
                       <div>
                         <dt>Trả gói B</dt>
-                        <dd>− {cash(budget.repayment)}</dd>
+                        <dd>− {field(['cashflows', index, 'repayment'], cash(budget.repayment), `tiền trả tình huống ${index + 1}`, 'number')}</dd>
                       </div>
                     </dl>
                     <output>
@@ -153,12 +161,12 @@ function EvidenceCardsDialog({ inspect, onClose }) {
               })}
             </div>
             <p className="loan-affordability-takeaway">
-              {inspect.takeaway ?? "Cả hai tháng đều trả được 550.000đ. Khi thu nhập giảm, chỉ còn 150.000đ cho việc khác. Cần theo dõi thu nhập để duy trì lịch 12 tháng."}
+              {field(['takeaway'], inspect.takeaway ?? "Cả hai tháng đều trả được 550.000đ. Khi thu nhập giảm, chỉ còn 150.000đ cho việc khác. Cần theo dõi thu nhập để duy trì lịch 12 tháng.", 'nhận xét bảng dòng tiền')}
             </p>
           </>
         )}
         {inspect.cards
-          .filter((card) => card.id === active)
+          .filter((card) => card.id === activeId)
           .map((card) => (
             <article
               className={`ch5-card${card.sections ? " ch5-structured-note" : ""}`}
@@ -168,40 +176,40 @@ function EvidenceCardsDialog({ inspect, onClose }) {
               <span className="ch5-card-bookmark" aria-hidden="true">
                 GHI CHÚ
               </span>
-              <h4>{card.label}</h4>
+              <h4>{field(['cards', inspect.cards.indexOf(card), 'label'], card.label, 'tên thẻ thông tin')}</h4>
               {card.facts ? (
                 <dl className="inspect-facts">
-                  {card.facts.map(([label, value]) => (
-                    <div key={label}>
-                      <dt>{label}</dt>
-                      <dd>{value}</dd>
+                  {card.facts.map(([label, value], index) => (
+                    <div key={index}>
+                      <dt>{field(['cards', inspect.cards.indexOf(card), 'facts', index, 0], label, `tên dữ kiện ${index + 1}`)}</dt>
+                      <dd>{field(['cards', inspect.cards.indexOf(card), 'facts', index, 1], value, `giá trị dữ kiện ${index + 1}`)}</dd>
                     </div>
                   ))}
                 </dl>
               ) : card.sections ? (
                 <>
                   <dl className="ch5-note-sections">
-                    {card.sections.map((section) => (
-                      <div key={section.label}>
-                        <dt>{section.label}</dt>
+                    {card.sections.map((section, index) => (
+                      <div key={index}>
+                        <dt>{field(['cards', inspect.cards.indexOf(card), 'sections', index, 'label'], section.label, `tên phần ${index + 1}`)}</dt>
                         <dd>
                           <ul>
-                            {section.items.map((item) => (
-                              <li key={item}>{item}</li>
+                            {section.items.map((item, line) => (
+                              <li key={line}>{field(['cards', inspect.cards.indexOf(card), 'sections', index, 'items', line], item, `nội dung phần ${index + 1}, dòng ${line + 1}`)}</li>
                             ))}
                           </ul>
                         </dd>
                       </div>
                     ))}
                   </dl>
-                  {card.note && (
+                  {(card.note || editor) && (
                     <p className="ch5-note-takeaway">
-                      <b>Nhớ đối chiếu:</b> {card.note}
+                      <b>Nhớ đối chiếu:</b> {field(['cards', inspect.cards.indexOf(card), 'note'], card.note, 'ghi chú đối chiếu')}
                     </p>
                   )}
                 </>
               ) : (
-                <p>{card.text}</p>
+                <p>{field(['cards', inspect.cards.indexOf(card), 'text'], card.text, 'nội dung thẻ')}</p>
               )}
             </article>
           ))}
@@ -215,8 +223,8 @@ function EvidenceCardsDialog({ inspect, onClose }) {
             )}
             <div>
               <span>MỐC ĐỂ ĐỐI CHIẾU</span>
-              <h4>{inspect.reference.label}</h4>
-              <p>{inspect.reference.text}</p>
+              <h4>{field(['reference', 'label'], inspect.reference.label, 'tên tài liệu đối chiếu')}</h4>
+              <p>{field(['reference', 'text'], inspect.reference.text, 'nội dung tài liệu đối chiếu')}</p>
             </div>
           </aside>
         )}
@@ -242,7 +250,7 @@ function EvidenceCardsDialog({ inspect, onClose }) {
               </>
             )}
           </div>
-          <button aria-label="Đóng" disabled={!done} onClick={onClose}>
+          <button aria-label="Đóng" disabled={(editing && !editor.readOnly) || !done} onClick={onClose}>
             Xong rồi <span aria-hidden="true">→</span>
           </button>
         </footer>

@@ -1,0 +1,14 @@
+.inspect-close-behavior { display: grid; gap: 12px; border: 1px solid var(--line, #d9e3dd); padding: 14px; border-radius: 10px; background: #fff; margin-top: 16px; }
+.inspect-close-behavior h3 { font-size: 14px; font-weight: 600; margin: 0; }
+.inspect-close-toggle { display: flex; align-items: start; gap: 10px; font-size: 13px; line-height: 1.6; }
+.inspect-close-toggle > input { width: 17px; height: 17px; flex: 0 0 auto; margin-top: 3px; accent-color: #0f7a5c; }
+.inspect-close-toggle strong, .inspect-close-toggle small { display: block; }
+.inspect-close-toggle small, .inspect-close-note { font-size: 12px; color: var(--muted, #4e6158); line-height: 1.7; margin: 0; }
+.inspect-close-target { min-width: 0; }
+.inspect-close-behavior .inspect-close-target > button { display: flex; align-items: center; justify-content: flex-start; gap: 6px; width: 100%; min-height: 44px; padding: 6px 12px; border: 1px solid transparent; border-radius: 8px; background: var(--wash, #f2f6f4); color: var(--ink, #1b2b24); text-align: left; font: inherit; cursor: pointer; }
+.inspect-close-behavior .inspect-close-target > button:hover { border-color: var(--accent, #0f7a5c); }
+.inspect-close-target .studio-thumb { flex-shrink: 0; }
+.inspect-close-behavior .inspect-close-target > button.is-missing { background: var(--bad-wash, #fdeceb); color: var(--bad, #b42318); }
+.inspect-close-result { padding: 10px; border-radius: 8px; background: #e7f4ed; color: #276148; font-size: 12px; line-height: 1.7; margin: 0; }
+.inspect-close-result.is-missing { background: #fff4dc; color: #7a4d00; }
+.inspect-visual-properties .inspect-close-toggle > input { width: 17px; }
