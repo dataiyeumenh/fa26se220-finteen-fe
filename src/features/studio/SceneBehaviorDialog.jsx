@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, BookmarkCheck, Check, Info, Plus, Trash2 } from 'lucide-react';
+import { ArrowRight, Check, Plus, Trash2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '../../components/ui/dialog';
 import { authoringKey, fieldLabel, SCENE_DEFAULTS } from './authoringModel';
 import { behaviorSections, behaviorValue, readableKey } from './sceneBehavior';
@@ -98,22 +98,22 @@ export default function SceneBehaviorDialog({ scene, chapter, scenes = [], stats
   };
   const renderSection = section => {
     const enabled = Object.hasOwn(draft, section.key);
-    return <details className="behavior-section" key={section.key}>
-      <summary><span className="behavior-section-icon"><BookmarkCheck size={19} /></span><span><strong>{section.title}</strong><small>{section.help}</small></span><span className={`behavior-status ${enabled ? 'is-on' : ''}`}>{enabled ? 'Đang dùng' : 'Chưa dùng'}</span></summary>
-      <div className="behavior-section-body"><p className="behavior-example">{section.example}</p><label className="behavior-enable"><input type="checkbox" checked={enabled} onChange={event => event.target.checked ? patch(section.key, behaviorValue(section.key)) : remove(section.key)} />Sử dụng thiết lập này cho cảnh</label>
-        {enabled && <>{renderFields(section.key)}<BehaviorSummary section={section} value={draft[section.key]} scenes={scenes} memoryLabels={memoryLabels} /></>}
-      </div>
-    </details>;
+    return <section className={`behavior-section behavior-task ${enabled ? 'is-enabled' : ''}`} key={section.key}>
+      <label className="behavior-task-toggle"><input type="checkbox" role="switch" aria-label={section.title} checked={enabled} onChange={event => event.target.checked ? patch(section.key, behaviorValue(section.key)) : remove(section.key)} />
+        <span><strong>{section.title}</strong><small>{section.help}</small></span><span className={`behavior-status ${enabled ? 'is-on' : ''}`}>{enabled ? 'Đang bật' : 'Đang tắt'}</span>
+      </label>
+      {enabled && <div className="behavior-section-body"><p className="behavior-example">{section.example}</p>{renderFields(section.key)}<BehaviorSummary section={section} value={draft[section.key]} scenes={scenes} memoryLabels={memoryLabels} /></div>}
+    </section>;
   };
   const special = sections.filter(section => section.special);
   return <Dialog open onOpenChange={open => { if (!open) onClose(); }}><DialogContent layout="studio-content" className="studio-dialog content-authoring-dialog scene-behavior-dialog" aria-describedby="scene-behavior-description">
-    <header><DialogTitle className="studio-dialog-title">Khi trẻ chơi cảnh này</DialogTitle><p id="scene-behavior-description">Chọn việc cần xảy ra trong game. Nếu cảnh chỉ có lời thoại và hình ảnh, bạn có thể giữ nguyên tất cả.</p></header>
+    <header><DialogTitle className="studio-dialog-title">Điều kiện đi tiếp &amp; kết quả</DialogTitle><p id="scene-behavior-description">Trước khi sang cảnh sau, trẻ cần làm gì? Khi đi tiếp, điểm số và tiến trình thay đổi thế nào?</p></header>
     <div className="content-authoring-body behavior-body">
       <div className="behavior-scene"><span>{TYPE_LABEL[typeOf(scene)] || scene.type}</span><strong>{sceneLabel(scene)}</strong></div>
-      <p className="behavior-note"><Info size={18} /><span>Cửa sổ này dành cho người soạn. Đọc mô tả, mở mục bạn cần, rồi bật và chỉnh thiết lập. Thay đổi chỉ được áp dụng khi bấm nút bên dưới.</span></p>
+      <div className="behavior-default"><strong>Bạn muốn thêm yêu cầu hoặc kết quả nào?</strong><p>Bật đúng việc bạn cần rồi điền nội dung xuất hiện bên dưới. Tắt một mục để bỏ thiết lập đó.</p><p>{scene.type === 'choice' || scene.options?.length ? 'Với câu hỏi lựa chọn, điểm và việc ghi nhớ được chỉnh riêng trong từng câu trả lời.' : ['activity', 'reflection'].includes(scene.type) ? 'Bài suy ngẫm có thiết lập riêng sau khi trẻ nộp bài, ở nhóm bên dưới.' : 'Nếu không bật các mục bên dưới, trẻ đi tiếp bình thường; cảnh này không tự cộng/trừ điểm hay ghi nhớ thêm việc nào.'}</p></div>
       {(scene.type === 'choice' || scene.options?.length > 0) && <p className="behavior-warning">Với cảnh có câu trả lời, hãy chỉnh hành động và điểm trong từng lựa chọn. Các thay đổi ở nút Tiếp tục không áp dụng khi trẻ chọn câu trả lời.</p>}
-      <div className="behavior-section-list">{sections.filter(section => !section.special).map(renderSection)}</div>
-      {!!special.length && <details className="behavior-special"><summary>Thiết lập cho cảnh đặc biệt <small>Suy ngẫm, báo cáo hoặc nội dung theo lựa chọn</small></summary><div className="behavior-section-list">{special.map(renderSection)}</div></details>}
+      <div className="behavior-section-list">{sections.filter(section => !section.special).sort((a, b) => ['requiredInspections', 'effects', 'setFlags', 'reviewAction'].indexOf(a.key) - ['requiredInspections', 'effects', 'setFlags', 'reviewAction'].indexOf(b.key)).map(renderSection)}</div>
+      {!!special.length && <details className="behavior-special" open={special.some(section => Object.hasOwn(draft, section.key))}><summary>Thiết lập khác ({special.filter(section => Object.hasOwn(draft, section.key)).length} đang dùng)<small>Báo cáo học tập, bài suy ngẫm và các cảnh có chức năng riêng</small></summary><div className="behavior-section-list">{special.map(renderSection)}</div></details>}
     </div>
     <footer>{error && <p role="alert" className="studio-error">{error}</p>}<div className="studio-dialog-actions"><span className="studio-muted">Áp dụng xong, bấm Lưu nháp để lưu chương.</span><button type="button" onClick={onClose}>Hủy</button><button type="button" className="is-primary" onClick={save}><Check size={16} />Áp dụng cho cảnh</button></div></footer>
   </DialogContent></Dialog>;

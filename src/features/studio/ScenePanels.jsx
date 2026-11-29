@@ -357,7 +357,7 @@ function InspectContentFields({ value, onChange, write, onPickImage, personalize
 }
 
 /** Nội dung mở ra từ inspect được gắn vào mọi loại cảnh, kể cả lời thoại và câu hỏi. */
-export function InspectPanel({ scene, write, update, onPickImage, onChange, scopeLabel, onConfigure, onRemove }) {
+export function InspectPanel({ scene, write, update, onPickImage, onChange, scopeLabel, onConfigure, onHotspot, onRemove }) {
   const [removeError, setRemoveError] = useState('');
   const inspect = scene.inspect || {};
   const image = inspect.popupImage;
@@ -375,6 +375,7 @@ export function InspectPanel({ scene, write, update, onPickImage, onChange, scop
         </div>
         <div className="inspect-panel-tools">
           {onConfigure && <button type="button" disabled={!write} onClick={onConfigure}><FileSearch size={15} />Sửa trên giao diện game</button>}
+          {onHotspot && <button type="button" disabled={!write} onClick={onHotspot}><GripVertical size={15} />{inspect.hotspot ? 'Chỉnh vùng bấm trên ảnh nền' : 'Chọn vùng bấm trên ảnh nền'}</button>}
           {onRemove && <button type="button" className="scene-delete" onClick={() => setRemoveError(onRemove() || '')}><Trash2 size={15} />Bỏ nút xem</button>}
         </div>
       </header>

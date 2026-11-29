@@ -83,10 +83,10 @@ async function check(width) {
     await page.locator('.vn-inspect-done').click();
     await page.getByRole('button', { name: 'Quay lại trình soạn', exact: true }).click();
     await page.getByRole('button', { name: 'Cá nhân hóa', exact: true }).click();
-    await page.getByLabel('Chữ trên nút bấm để xem', { exact: true }).fill('Xem ba công việc thể thao');
+    await panel(page).getByLabel('Tên nút mở thông tin', { exact: true }).fill('Xem ba công việc thể thao');
     await gallery.nth(1).getByLabel('Chú thích ảnh', { exact: true }).fill('Công việc thể thao 2');
     await page.getByRole('combobox', { name: 'Sở thích', exact: true }).selectOption('MUSIC');
-    assert.equal(await page.getByLabel('Chữ trên nút bấm để xem', { exact: true }).inputValue(), 'Xem ba công việc');
+    assert.match(await page.locator('.stage-inspect-open').innerText(), /Xem ba công việc/);
     assert.equal(await gallery.nth(1).getByLabel('Chú thích ảnh', { exact: true }).inputValue(), 'Công việc 2');
     await page.getByRole('combobox', { name: 'Sở thích', exact: true }).selectOption('SPORT');
     const personalized = await save(page);

@@ -27,3 +27,12 @@ const LEGACY_KIND = {
   CAREER_MATCH_CH03: "CAREER_MATCH",
 };
 export const miniGameKindOf = (game) => game?.kind || LEGACY_KIND[game?.id];
+
+export const MINI_GAME_PRESENTATION = {
+  NEED_WANT: { className: "h-full", immersive: true },
+  BUDGET_BUILDER: { className: "h-full" },
+  SAVINGS_RACE: { className: "h-full" },
+  CAREER_MATCH: { className: "h-full" },
+  SMART_SHOPPING: { className: "h-full" },
+  COMPOUND_TIMELINE: { className: "h-full" },
+};

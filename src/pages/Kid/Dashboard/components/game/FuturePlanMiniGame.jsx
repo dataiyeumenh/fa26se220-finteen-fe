@@ -125,7 +125,7 @@ export function FuturePlanMiniGame({
         <img src={screen.heroImage} alt="" />
         <div>
           <span>{texts.eyebrow}</span>
-          <h2>{game.title}</h2>
+          <h2 data-studio-game-field="title">{game.title}</h2>
           <p>{screen.intro}</p>
         </div>
       </header>

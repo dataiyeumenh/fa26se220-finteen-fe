@@ -3,6 +3,8 @@
 .content-authoring-dialog > header p { margin-top: 8px; line-height: 1.6; }
 .content-authoring-body { padding: 22px 24px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; background: #f7faf8; }
 .content-authoring-dialog > footer { padding: 16px 24px; border-top: 1px solid var(--line); }
+.inspect-scope-note { padding: 12px 16px; margin: 12px 16px; border-radius: 8px; background: #edf5f9; color: #365467; font-size: 12px; line-height: 1.7; }
+.hotspot-authoring-dialog .inspect-scope-note { margin: 0 0 14px; }
 .content-form-object, .content-form-copy, .content-form-item-body, .content-form-list { display: grid; gap: 14px; min-width: 0; }
 .content-form-field, .content-form-add { display: grid; gap: 6px; font-size: 13px; color: var(--ink); min-width: 0; }
 .content-form-field textarea, .content-form-field input, .content-form-field select, .content-form-add select { width: 100%; line-height: 1.6; min-width: 0; }

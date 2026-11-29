@@ -1,6 +1,6 @@
 // Soạn nội dung mini-game ở chế độ đơn giản: chữ theo vùng, đáp án tích chọn, con số và ảnh; JSON để ở Nâng cao.
 // Làm trên BẢN SAO của game — chỉ ghi vào cảnh khi bấm Xong.
-import { useId, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useId, useMemo, useRef, useState } from "react";
 import { ImagePlus } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "../../components/ui/dialog";
 import { vietnameseError } from "../../lib/vietnameseMessages.js";
@@ -19,7 +19,10 @@ import ContentForm from './ContentForm';
 import { replaceGamePreset, gamePresets, synchronizeAnswers } from './gameAuthoring';
 import './content-authoring.css';
 
+const MinigameVisualEditor = lazy(() => import('./MinigameVisualEditor.jsx'));
+
 const TABS = [
+  ['visual', 'Sửa trên giao diện game'],
   ["texts", "Chữ trên màn chơi"],
   ["answers", "Đáp án"],
   ["settings", "Con số và ảnh"],
@@ -28,6 +31,7 @@ const TABS = [
   ["json", "Nâng cao (JSON)"],
 ];
 const TAB_HELP = {
+  visual: ['Sửa ngay trên màn chơi', 'Bấm vào chữ hoặc ảnh để sửa. Chọn Thử thao tác để chơi thử.'],
   texts: ['Nội dung trẻ sẽ đọc', 'Mở từng nhóm để sửa tiêu đề, hướng dẫn và nội dung trên màn chơi.'],
   answers: ['Chọn đáp án đúng', 'Đáp án được dùng để chấm kết quả khi trẻ chơi mini-game.'],
   settings: ['Thiết lập màn chơi', 'Điều chỉnh các con số và thay hình ảnh dùng chung cho mọi bé.'],
@@ -42,6 +46,7 @@ export default function MinigameDialog({
   tokens,
   initialTab = 'texts',
   interest,
+  personalAnswers,
   onPickImage,
   onSave,
   onClose,
@@ -51,9 +56,16 @@ export default function MinigameDialog({
   const [tab, setTab] = useState(initialTab);
   const [json, setJson] = useState(null);
   const [error, setError] = useState("");
-  const [selectedInterest, setSelectedInterest] = useState(interest || 'SPORT');
+  const [selectedInterest, setSelectedInterest] = useState(personalAnswers?.interest || interest || 'SPORT');
+  const [visualPersonalized, setVisualPersonalized] = useState(Boolean(personalAnswers) || initialTab === 'variants');
+  const visualAnswers = useMemo(() => visualPersonalized ? { gender: 'MALE', age: '8_10', ...personalAnswers, interest: selectedInterest } : undefined, [visualPersonalized, personalAnswers, selectedInterest]);
   const tabId = useId();
   const bodyRef = useRef(null);
+  const changeVisualInterest = value => {
+    setVisualPersonalized(Boolean(value));
+    if (value) setSelectedInterest(value);
+    bodyRef.current?.scrollTo({ top: 0 });
+  };
   const edit = (path, value) => {
     if (!path.length) { setDraft(value); return; }
     const next = structuredClone(draft);
@@ -101,7 +113,7 @@ export default function MinigameDialog({
     >
       <DialogContent
         layout="studio-minigame"
-        className="studio-dialog studio-minigame-dialog"
+        className={`studio-dialog studio-minigame-dialog ${tab === "visual" ? "studio-mg-visual" : ""}`}
         aria-describedby={undefined}
       >
         <header className="studio-mg-header">
@@ -159,6 +171,8 @@ export default function MinigameDialog({
           <h3>{TAB_HELP[tab][0]}</h3>
           <p>{TAB_HELP[tab][1]}</p>
         </div>
+
+        {tab === 'visual' && <Suspense fallback={<p>Đang tải màn chơi…</p>}><MinigameVisualEditor draft={draft} tokens={tokens} personalAnswers={visualAnswers} onInterestChange={changeVisualInterest} onChange={setDraft} onPickImage={onPickImage} onTab={switchTab} /></Suspense>}
 
         {tab === "texts" && (
           <div className="studio-mg-groups">
@@ -340,7 +354,7 @@ export default function MinigameDialog({
         {tab === "variants" && (
           <MinigamePersonalization
             interest={selectedInterest}
-            onInterestChange={setSelectedInterest}
+            onInterestChange={value => { setSelectedInterest(value); setVisualPersonalized(true); }}
             draft={draft}
             tokens={tokens}
             onPickImage={onPickImage}

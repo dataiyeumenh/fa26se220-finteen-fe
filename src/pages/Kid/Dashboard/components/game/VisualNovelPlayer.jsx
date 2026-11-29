@@ -1,5 +1,6 @@
 import { InspectPaperDialog } from './InspectPaperDialog';
-import { MINI_GAME_FRAMES, miniGameKindOf } from "./miniGameFrames.js";
+import { LEGACY_INSPECT_STYLE } from './inspectHotspot.js';
+import { MINI_GAME_FRAMES, miniGameKindOf, MINI_GAME_PRESENTATION as MINI_GAME_PROPS } from "./miniGameFrames.js";
 import {
   evaluateCondition,
   optionLockReason,
@@ -74,14 +75,7 @@ const PROGRESS_KINDS = new Set([
   "SCAM_OR_SAFE",
   "FUTURE_PLAN",
 ]);
-const MINI_GAME_PROPS = {
-  NEED_WANT: { className: "h-full", immersive: true },
-  BUDGET_BUILDER: { className: "h-full" },
-  SAVINGS_RACE: { className: "h-full" },
-  CAREER_MATCH: { className: "h-full" },
-  SMART_SHOPPING: { className: "h-full" },
-  COMPOUND_TIMELINE: { className: "h-full" },
-};
+
 
 function applyStatEffects(current, effects = {}) {
   const next = { ...current };
@@ -577,7 +571,7 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
       (scene.type !== "minigame" || Boolean(miniGameDoneByScene[scene.id])) &&
       scene.type !== "choice" &&
       !hasChoiceOptions &&
-      sceneIndex < totalScenes - 1);
+      (sceneIndex < totalScenes - 1 || typeof sceneIndexById[scene.nextSceneId] === 'number'));
 
   const goToSceneIndex = (nextIndex, context) => {
     const resolved = resolveNavigableSceneIndex(nextIndex, context);
@@ -621,7 +615,7 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
     nextTransition?.();
   };
 
-  const goNext = (completedInspection = null) => {
+  const goNext = (completedInspection = null, completedContext = {}) => {
     if (isReviewing) {
       setReviewOffset((offset) => Math.max(0, offset - 1));
       return;
@@ -634,7 +628,7 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
       );
     if (!canGoNext && !completedRequired) return;
 
-    let nextMoney = money;
+    let nextMoney = completedContext.money ?? money;
     if (data.metadata?.chapterId === "CH08" && scene.marketSettlement) {
       const settlement = chapterEightSettlement(
         futurePlan.portfolio,
@@ -650,7 +644,7 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
           ...previous,
           [settlement.eventId]: true,
         }));
-        nextMoney = Math.max(0, money + settlement.delta);
+        nextMoney = Math.max(0, nextMoney + settlement.delta);
         setMoney((previous) => Math.max(0, previous + settlement.delta));
         if (settlement.delta) setMoneyFx(settlement.delta);
       }
@@ -660,7 +654,8 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
     // this scene must evaluate the completed scene's flags and scores.
     const nextContext = {
       ...conditionContext(),
-      flags: { ...flags, ...scene.setFlags },
+      ...completedContext,
+      flags: { ...(completedContext.flags || flags), ...scene.setFlags },
       stats: scene.effects && !sceneActionApplied[scene.id]
         ? applyStatEffects(stats, scene.effects) : stats,
       money: nextMoney,
@@ -723,6 +718,7 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
       return;
     }
     const popup = inspectPopup;
+    let nextMoney = money;
     if (popup.id && popup.cards)
       setInspectedIds((prev) => ({ ...prev, [popup.id]: true }));
     if (Array.isArray(popup.moneyEvents)) {
@@ -746,13 +742,14 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
             ]),
           ),
         }));
+        nextMoney = Math.max(0, money + delta);
         setMoney((prev) => Math.max(0, prev + delta));
         if (delta) setMoneyFx(delta);
       }
     }
     if (popup.setFlags) setFlags((prev) => ({ ...prev, ...popup.setFlags }));
     setInspectPopup(null);
-    if (popup.autoNextSceneOnClose) goNext(popup.id);
+    if (popup.autoNextSceneOnClose) goNext(popup.id, { flags: { ...flags, ...popup.setFlags }, money: nextMoney });
   };
 
   const selectChoice = (option) => {
@@ -1398,6 +1395,7 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
               scene.inspect && (
                 <button
                   className="vn-inspect-button"
+                  style={LEGACY_INSPECT_STYLE}
                   onClick={(event) => {
                     event.stopPropagation();
                     openInspect(scene.inspect);

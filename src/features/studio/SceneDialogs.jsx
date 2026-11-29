@@ -100,6 +100,8 @@ export function ScenePickerDialog({
   currentId,
   onPick,
   onClose,
+  excludeId,
+  onPickFollowing,
 }) {
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
@@ -107,10 +109,10 @@ export function ScenePickerDialog({
     .map((scene, index) => ({ scene, index }))
     .filter(
       ({ scene }) =>
-        !q ||
+        scene.id !== excludeId && (!q ||
         `${scene.id} ${sceneLabel(scene)} ${scene.text || ""}`
           .toLowerCase()
-          .includes(q),
+            .includes(q)),
     );
   return (
     <StudioDialog title={title} onClose={onClose} wide>
@@ -124,6 +126,7 @@ export function ScenePickerDialog({
           aria-label="Tìm cảnh"
         />
       </label>
+      {onPickFollowing && <button type="button" onClick={onPickFollowing}>Dùng cảnh kế tiếp trong thứ tự chương</button>}
       <div className="studio-pick-grid">
         {list.map(({ scene, index }) => (
           <button

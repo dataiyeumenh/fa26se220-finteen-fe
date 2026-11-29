@@ -11,6 +11,7 @@ import { nextSceneId } from './sceneEditing'
 import { TYPE_LABEL, duplicateLinked, insertLinked, insertAtPosition, moveScene, removeLinked, sceneLabel, storyIssues } from './storyOps'
 import MinigameDialog from './MinigameDialog'
 import ContentDialog from './ContentDialog'
+import HotspotDialog from './HotspotDialog'
 import SceneBehaviorDialog from './SceneBehaviorDialog'
 import { CHAPTER_DEFAULTS, SCENE_DEFAULTS, conditionForEditing } from './authoringModel'
 import { createGame } from './gameAuthoring'
@@ -19,7 +20,7 @@ import { AddSceneDialog, CharacterDialog, ConditionDialog, EffectDialog, PlayDia
 import { prepareDraftV2, parseCondition } from './draftV2'
 import { AssetPicker } from './AssetsPage'
 import { Btn, Panel } from './ui'
-import { normalizeVoiceReading, patchSceneVoice, pendingVoiceBatch, sceneReadText, sceneVoicePlayback, voiceBatchItems, voiceClipUrl, withSceneVoicePlayback } from './sceneVoice.js'
+import { normalizeVoiceReading, patchSceneVoice, pendingVoiceBatch, sceneReadText, sceneVoicePlayback, voiceBatchItems, voiceClipUrl, voiceHintApplicable, withSceneVoicePlayback } from './sceneVoice.js'
 import { AudioLines, Sparkles } from 'lucide-react'
 import { describeDraftWarnings } from './draftWarnings.js'
 
@@ -57,17 +58,20 @@ function template(code) {
 /** Gợi ý cách đọc của AI: mỗi câu Nhận (ghi spokenText vào nháp, cần Lưu nháp) hoặc Bỏ. */
 function VoiceHints({ hints, scenes, write, onAccept, onDrop, onOpen, onClose }) {
   const number = id => scenes.findIndex(s => s.id === id) + 1
+  const applicable = hint => voiceHintApplicable(scenes.find(scene => scene.id === hint.sceneId), hint)
   return <Panel className="studio-voice-panel studio-voice-panel--hints" title={<span className="studio-voice-title"><span className="studio-voice-icon"><Sparkles size={21} aria-hidden="true" /></span>Gợi ý cách đọc cho giọng</span>} actions={<>
-    {write && hints.suggestions.length > 1 && <Btn tone="primary" onClick={() => onAccept(null, true)}>Nhận tất cả</Btn>}
+    {write && hints.suggestions.length > 1 && <Btn tone="primary" disabled={!hints.suggestions.some(applicable)} onClick={() => onAccept(null, true)}>Nhận tất cả</Btn>}
     <Btn onClick={onClose}>Đóng</Btn>
   </>}>
+    <p className="studio-muted">Gợi ý áp dụng cho lời thoại bản gốc của chương. Với lời thoại riêng theo sở thích, chỉnh ô “Cách đọc cho giọng” tại bản cá nhân hóa.</p>
     {!hints.suggestions.length && <p>Không còn gợi ý nào.</p>}
     <ul className="studio-voice-items">{hints.suggestions.map(hint => <li key={hint.sceneId} className="studio-voice-item">
       <button type="button" className="text-xs text-blue-700 underline" onClick={() => onOpen(hint.sceneId)}>Cảnh {number(hint.sceneId)}</button>
       <p className="mt-1 text-sm text-slate-500">{hint.text}</p>
       <p className="mt-1 text-sm font-semibold">Đọc là: {hint.suggestion}</p>
       {!!hint.reasons?.length && <p className="text-xs text-slate-500">Vì: {hint.reasons.join(', ')}</p>}
-      {write && <div className="mt-2 flex gap-2"><Btn tone="primary" onClick={() => onAccept(hint)}>Nhận</Btn><Btn onClick={() => onDrop(hint)}>Bỏ</Btn></div>}
+      {!applicable(hint) && <p role="status" className="studio-muted">Câu thoại hoặc cách đọc đã thay đổi. Lưu nháp rồi lấy gợi ý mới.</p>}
+      {write && <div className="mt-2 flex gap-2"><Btn tone="primary" disabled={!applicable(hint)} onClick={() => onAccept(hint)}>Nhận</Btn><Btn onClick={() => onDrop(hint)}>Bỏ</Btn></div>}
     </li>)}</ul>
   </Panel>
 }
@@ -238,11 +242,15 @@ export default function EditorPage({ notify, code, onNavigationStateChange, save
       }) })
     } catch { /* Keep incomplete JSON visible until the author fixes it. */ }
   }
-  const suggestVoice = () => void run(
+  const suggestVoice = () => {
+    if (!write || busy || dirty || pendingForm) return
+    const sources = Object.fromEntries(scenes.map(scene => [scene.id, scene.spokenText || null]))
+    void run(
     () => studioApi.post(`/api/studio/chapters/${encodeURIComponent(code)}/voice/suggest`),
     result => result.aiCalls ? `AI gợi ý ${result.suggestions.length} câu (${result.aiCalls} lần gọi)` : 'Không có câu nào cần đổi cách đọc.',
-    result => setVoiceHints(result),
+    result => setVoiceHints({ ...result, code, suggestions: (result.suggestions || []).map(hint => ({ ...hint, sourceSpokenText: sources[hint.sceneId] })) }),
   )
+  }
   const renderVoice = () => {
     if (!write || busy || dirty) return
     void run(async () => {
@@ -263,12 +271,12 @@ export default function EditorPage({ notify, code, onNavigationStateChange, save
       : `Đang sinh ${r.queued + r.alreadyPending} câu` + (r.dispatched ? '' : ` — chưa gọi được máy sinh: ${r.dispatchNote}`))
   }
   const acceptHint = (hint, all = false) => {
-    if (!write) return
-    const picked = all ? voiceHints.suggestions : [hint]
+    if (!canChange) return
+    const picked = (all ? voiceHints.suggestions : [hint]).filter(item => voiceHintApplicable(scenes.find(scene => scene.id === item.sceneId), item))
+    if (!picked.length) return notify('Lời thoại hoặc cách đọc đã thay đổi. Lưu nháp rồi lấy gợi ý mới.')
     const byId = Object.fromEntries(picked.map(item => [item.sceneId, item.suggestion]))
-    setContent({ ...content, scenes: scenes.map(s => (s.id in byId ? patchSceneVoice(s, { spokenText: byId[s.id] }) : s)) })
-    setDirty(true)
-    setVoiceHints(all ? null : { ...voiceHints, suggestions: voiceHints.suggestions.filter(item => item !== hint) })
+    commit({ ...content, scenes: scenes.map(s => (s.id in byId ? patchSceneVoice(s, { spokenText: byId[s.id] }) : s)) })
+    setVoiceHints({ ...voiceHints, suggestions: voiceHints.suggestions.filter(item => !picked.includes(item)) })
   }
   const dropHint = hint => setVoiceHints({ ...voiceHints, suggestions: voiceHints.suggestions.filter(item => item !== hint) })
   const go = (id) => {
@@ -414,9 +422,9 @@ export default function EditorPage({ notify, code, onNavigationStateChange, save
       history={{ undo, redo, canUndo: history.past.length > 0, canRedo: history.future.length > 0 }} notice={notice} issues={storyIssues(scenes)}
       onAdd={(position = scenes.length) => { if (canChange) setDialog({ kind: 'add', position }) }} onReorder={reorderScene} onDuplicate={duplicateScene} onDelete={deleteScene} onPickBackground={() => setPicking('background')}
       onAddCharacter={() => setDialog({ kind: 'character' })} onPlay={playDraft} openDialog={setDialog} onBranch={createBranch} onLaneEnd={addLaneEnd} onPickImage={apply => setPicking(() => apply)} />
-    {((voiceList && voiceBatch?.code === code) || voiceHints) && <div className="studio-voice-tools" ref={voiceToolsRef}>
+    {((voiceList && voiceBatch?.code === code) || voiceHints?.code === code) && <div className="studio-voice-tools" ref={voiceToolsRef}>
       {voiceList && voiceBatch?.code === code && <VoiceRenderList voice={voice} batch={voiceBatch.items} scenes={scenes} onOpen={id => go(id)} onClose={() => setVoiceList(false)} />}
-      {voiceHints && <VoiceHints hints={voiceHints} scenes={scenes} write={write} onAccept={acceptHint} onDrop={dropHint} onOpen={id => go(id)} onClose={() => setVoiceHints(null)} />}
+      {voiceHints?.code === code && <VoiceHints hints={voiceHints} scenes={scenes} write={write} onAccept={acceptHint} onDrop={dropHint} onOpen={id => go(id)} onClose={() => setVoiceHints(null)} />}
     </div>}
     {picking && <AssetPicker chapter={code} notify={notify} onClose={() => setPicking(false)} onPick={asset => {
       if (typeof picking === 'function') picking(asset.url)
@@ -425,7 +433,8 @@ export default function EditorPage({ notify, code, onNavigationStateChange, save
       setPicking(false)
     }} />}
     {dialog?.kind === 'add' && <AddSceneDialog schema={schemaQuery.data} position={dialog.position} scenes={scenes} onAdd={addScene} onClose={close} />}
-    {dialog?.kind === 'content' && <ContentDialog title={dialog.title} value={dialog.value} defaults={dialog.defaults} scenes={scenes} stats={stats} tokens={content.personalization?.tokens} background={scene?.background} onPickImage={apply => setPicking(() => apply)} onClose={close} onSave={value => { dialog.apply(value); close(); }} />}
+    {dialog?.kind === 'content' && <ContentDialog title={dialog.title} value={dialog.value} defaults={dialog.defaults} scenes={dialog.scenes || scenes} stats={stats} tokens={content.personalization?.tokens} background={dialog.background ?? scene?.background} answers={dialog.answers} scopeLabel={dialog.scopeLabel} scene={scene} sceneType={scene?.type} onPickImage={apply => setPicking(() => apply)} onClose={close} onSave={(value, scenePatch) => { dialog.apply(value, scenePatch); close(); }} />}
+    {dialog?.kind === 'hotspot' && <HotspotDialog scene={{ ...scene, background: dialog.background ?? scene.background }} scenes={dialog.scenes || scenes} scopeLabel={dialog.scopeLabel} buttonText={dialog.buttonText} onClose={close} onSave={(hotspot, value, nextSceneId) => { const inspect = { ...value }; if (hotspot) inspect.hotspot = hotspot; else delete inspect.hotspot; update({ inspect, ...(nextSceneId !== scene.nextSceneId ? { nextSceneId } : {}) }); close(); }} />}
     {dialog?.kind === 'scene-behavior' && <SceneBehaviorDialog scene={scene} chapter={{ ...content, id: code }} scenes={scenes} stats={stats} onClose={close} onPickImage={apply => setPicking(() => apply)} onSave={patch => { const next = { ...scene }; Object.keys(SCENE_DEFAULTS).forEach(key => { delete next[key]; }); commit({ ...content, scenes: scenes.map((item, i) => i === idx ? { ...next, ...patch } : item) }); close(); }} />}
     {dialog?.kind === 'target' && <ScenePickerDialog title={dialog.title} scenes={scenes} currentId={dialog.currentId} onClose={close} onPick={id => { dialog.apply(id); close() }} />}
     {dialog?.kind === 'effect' && option && <EffectDialog option={option} stats={stats} onClose={close} onSave={patch => { setOption(dialog.index, patch); close(); notify('Đã cập nhật ảnh hưởng của lựa chọn.', true) }} />}
@@ -438,7 +447,7 @@ export default function EditorPage({ notify, code, onNavigationStateChange, save
     {dialog?.kind === 'character' && <CharacterDialog sprites={content.sprites} present={(scene.characters || []).map(item => item.id)} onClose={close}
       onLibrary={() => { close(); setPicking('character') }}
       onPick={(id, src, expression) => { const used = new Set((scene.characters || []).map(item => String(item.position).toLowerCase())); update({ characters: [...(scene.characters || []), { id, expression, src, position: ['center', 'right', 'left'].find(p => !used.has(p)) || 'right' }] }); close() }} />}
-    {dialog?.kind === 'minigame' && <MinigameDialog game={scene.game} tokens={content.personalization?.tokens} initialTab={dialog.initialTab} interest={dialog.interest} kind={schemaQuery.data?.minigameKinds?.[scene.game?.kind]} onClose={close}
+    {dialog?.kind === 'minigame' && <MinigameDialog personalAnswers={dialog.answers} game={scene.game} tokens={content.personalization?.tokens} initialTab={dialog.initialTab} interest={dialog.interest} kind={schemaQuery.data?.minigameKinds?.[scene.game?.kind]} onClose={close}
       onPickImage={apply => setPicking(() => apply)} onSave={game => { update({ game }); close(); notify('Đã cập nhật mini-game.', true) }} />}
     {dialog?.kind === 'play' && <PlayDialog code={code} content={withSceneVoicePlayback(dialog.content, voice?.items, scenes)} startIndex={dialog.startIndex} onClose={close} onEdit={index => { setIdx(index); close() }} />}
   </>

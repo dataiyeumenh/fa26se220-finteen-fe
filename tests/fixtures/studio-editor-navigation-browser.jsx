@@ -14,6 +14,10 @@ window.studioNavigation = state;
 auth.getSnapshot = () => ({ actor, loading: false });
 auth.signOut = async () => { state.signOuts++; state.events.push('logout'); };
 auth.accountRequest = async (path, options = {}) => {
+  if (state.requestOverride) {
+    const result = await state.requestOverride(path, options);
+    if (result !== undefined) return result;
+  }
   if (path === '/api/studio/chapters') return Object.keys(state.content).map(code => ({ code, chapterNumber: Number(code.slice(2)), title: `Navigation ${code}`, status: 'DRAFT', revision: 1, editorId: actor.id }));
   if (path.endsWith('/draft')) {
     const code = path.split('/').at(-2);

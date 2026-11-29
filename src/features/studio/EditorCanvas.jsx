@@ -5,6 +5,7 @@ import {
   Code2,
   Copy,
   ImagePlus,
+  Crop,
   FileSearch,
   Layers3,
   Lock,
@@ -33,7 +34,7 @@ import { ChoicePanel, InspectPanel } from "./ScenePanels";
 import { CharacterPersonalization, PersonalizationControls } from "./PersonalizationPanel";
 import { backgroundAppearanceDefinition, CATALOG, labelText, patchChoiceText, patchInspect, personalizedScenePatch, previewPersonalization, VOICES } from './variantOps.js';
 import { sceneVoicePlayback } from './sceneVoice.js';
-import { SceneThumb } from "./SceneDialogs";
+import TargetButton from './SceneTargetButton';
 import {
   TYPE_LABEL,
   branchSummary,
@@ -139,6 +140,8 @@ function SceneStage({
   onOptionText,
   onInspectChange,
   onOpenInspect,
+  onOpenMinigame,
+  onPickHotspot,
   onSpeakerRoleChange,
   baseScene = scene,
 }) {
@@ -199,6 +202,7 @@ function SceneStage({
             <ImagePlus size={16} />
             Đổi ảnh nền
           </button>
+          {onPickHotspot && <button type="button" onClick={onPickHotspot} aria-label="Chọn vùng bấm ngay trên ảnh nền"><Crop size={16} />Vùng bấm</button>}
           {onResetBackground && <button type="button" title="Dùng ảnh nền dự phòng / bản gốc" onClick={onResetBackground}><Undo2 size={16} /> Dùng ảnh nền dự phòng / bản gốc</button>}
           <button type="button" onClick={onAddCharacter}>
             <UserPlus size={16} />
@@ -278,6 +282,7 @@ function SceneStage({
         <div className="stage-card">
           <b>{scene.game?.title || "Mini-game"}</b>
           <span>Trẻ chơi mini-game ở đây</span>
+          {write && <button type="button" onClick={onOpenMinigame}>Sửa trên giao diện game</button>}
         </div>
       ) : type === "conditional" ? (
         <div className="stage-card">
@@ -395,34 +400,6 @@ function SceneStage({
   );
 }
 
-/** nút chọn cảnh đích: ảnh nhỏ + số + tên cảnh, không phải mã */
-function TargetButton({ label, targetId, scenes, write, onOpen }) {
-  const index = scenes.findIndex((scene) => scene.id === targetId),
-    target = scenes[index];
-  return (
-    <div className="scene-target">
-      <span>{label}</span>
-      <button
-        type="button"
-        disabled={!write}
-        onClick={onOpen}
-        className={!target ? "is-missing" : ""}
-      >
-        {target ? (
-          <>
-            <SceneThumb scene={target} />
-            <span>
-              <b>Cảnh {index + 1}</b> {sceneLabel(target)}
-            </span>
-          </>
-        ) : (
-          <span>{targetId ? "Cảnh không còn, chọn lại" : "Chưa chọn"}</span>
-        )}
-      </button>
-    </div>
-  );
-}
-
 export default function EditorCanvas(props) {
   const {
     code,
@@ -478,7 +455,9 @@ export default function EditorCanvas(props) {
   const previewScene = preview.scenes[idx];
   const updateCurrent = patch => update(personalizing ? personalizedScenePatch(scene, answers, patch) : patch);
   const updateInspect = patch => update({ inspect: patchInspect(scene.inspect, patch, personalizing ? answers : null) });
-  const configureInspect = () => openDialog({ kind: 'content', title: 'Soạn nội dung mở khi bấm', value: scene.inspect, defaults: INSPECT_DEFAULTS, apply: inspect => update({ inspect }) });
+  const inspectScope = personalizing ? Object.entries(answers).map(([dim, value]) => labelText(`${dim}:${value}`)).join(' · ') : undefined;
+  const configureInspect = () => openDialog({ kind: 'content', title: 'Soạn nội dung mở khi bấm', value: scene.inspect, defaults: INSPECT_DEFAULTS, answers: personalizing ? { ...answers } : undefined, scopeLabel: inspectScope, background: previewScene.background, scenes: preview.scenes, apply: (inspect, scenePatch) => update({ ...scenePatch, inspect }) });
+  const configureHotspot = () => openDialog({ kind: 'hotspot', background: previewScene.background, buttonText: previewScene.inspect?.buttonText, scopeLabel: inspectScope, scenes: preview.scenes });
   const updateOptionText = (index, text) => update({ options: scene.options.map((option, i) => i === index ? patchChoiceText(option, text, personalizing ? answers.interest : null) : option) });
   const playback = sceneVoicePlayback(previewScene, voice?.items, scenes);
   const voiceSection = (typeof previewScene?.text === 'string' || typeof previewScene?.prompt === 'string') && (
@@ -869,8 +848,10 @@ export default function EditorCanvas(props) {
                       update={updateCurrent}
                       personalized={personalizing}
                       baseScene={scene}
+                      onOpenMinigame={() => openDialog({ kind: 'minigame', initialTab: 'visual', answers: personalizing ? { ...answers } : undefined })}
                       onInspectChange={updateInspect}
-                      onOpenInspect={write && !busy && !personalizing ? configureInspect : undefined}
+                      onOpenInspect={write && !busy ? configureInspect : undefined}
+                      onPickHotspot={write && !busy && scene.inspect && ['inspect', 'scene', 'cutscene'].includes(scene.type) ? configureHotspot : undefined}
                       onSpeakerRoleChange={update}
                       onCharacterChange={(index, patch) => {
                         if (personalizing && patch.src) onCharacterAppearance(index, answers.gender, answers.age, patch.src);
@@ -920,7 +901,8 @@ export default function EditorCanvas(props) {
                   onChange={updateInspect}
                   scopeLabel={personalizing ? labelText(`interest:${answers.interest}`) : undefined}
                   onPickImage={onPickImage}
-                  onConfigure={!personalizing ? configureInspect : undefined}
+                  onConfigure={configureInspect}
+                  onHotspot={['inspect', 'scene', 'cutscene'].includes(scene.type) ? configureHotspot : undefined}
                   onRemove={!personalizing && write && !busy ? () => {
                     const id = scene.inspect.id;
                     const used = scenes.some(item => JSON.stringify({ condition: item.condition, options: item.options, requiredInspections: item.requiredInspections }).includes(`inspected:${id}`) || item.requiredInspections?.includes(id));
@@ -1067,7 +1049,8 @@ export default function EditorCanvas(props) {
                   {voiceSection}
                   {!personalizing && <section className="inspector-group" aria-label="Soạn cấu trúc cảnh"><h3>Nội dung và hành động</h3>
                     {!scene.inspect && ['dialogue', 'choice', 'inspect', 'summary', 'cutscene'].includes(type) && <button type="button" disabled={!write || busy} onClick={() => update({ inspect: { id: `${scene.id}_INS_${authoringId('info')}`, buttonText: 'Xem thông tin', dataText: '', popupImage: '' } })}><Plus size={15} />Thêm nội dung mở khi bấm</button>}
-                    <button type="button" disabled={!write || busy} onClick={onSceneSettings}>Khi trẻ chơi cảnh này</button>
+                    <button type="button" disabled={!write || busy} onClick={onSceneSettings}>Điều kiện đi tiếp &amp; kết quả</button>
+                    <p className="studio-muted">Yêu cầu xem thông tin, cộng/trừ điểm hoặc ghi nhớ việc trẻ đã làm.</p>
                   </section>}
                   {write && (
                     <div className="scene-inspector-actions inspector-group">
@@ -1152,6 +1135,7 @@ export default function EditorCanvas(props) {
                     </>}
                     {personalTab === 'minigame' && (scene.game ? <>
                       <p className="scene-hint">Đổi nội dung và ảnh theo sở thích. Bấm Xong trong cửa sổ soạn để áp dụng, rồi Chơi thử để kiểm tra.</p>
+                      <button type="button" disabled={!write || busy} onClick={() => openDialog({ kind: 'minigame', initialTab: 'visual', answers: { ...answers } })}>Sửa trên giao diện game</button>
                       <button type="button" disabled={!write || busy} onClick={() => openDialog({ kind: 'minigame', initialTab: 'variants', interest: answers.interest })}>Chỉnh mini-game theo sở thích</button>
                     </> : <p className="scene-hint">Cảnh này không có mini-game. Chọn một cảnh mini-game ở dải cảnh bên dưới.</p>)}
                   </section>}

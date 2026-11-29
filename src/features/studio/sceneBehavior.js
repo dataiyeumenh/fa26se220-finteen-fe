@@ -1,9 +1,9 @@
 import { SCENE_DEFAULTS } from './authoringModel.js';
 
 export const BEHAVIOR_SECTIONS = [
-  { key: 'setFlags', title: 'Ghi nhớ việc trẻ đã làm', help: 'Đặt một dấu ghi nhớ khi trẻ bấm Tiếp tục ở cảnh này. Cảnh sau có thể kiểm tra dấu này để chọn đường đi.', example: 'Ví dụ: ghi nhớ “Đã tìm hiểu công việc” để mở phần tiếp theo.', next: true },
-  { key: 'effects', title: 'Thay đổi chỉ số khi đi tiếp', help: 'Cộng hoặc trừ chỉ số sau khi trẻ bấm Tiếp tục. Game sẽ hiện thay đổi để trẻ xác nhận.', example: 'Ví dụ: tăng Tiết kiệm 5 điểm, giảm Rủi ro 2 điểm.', next: true },
-  { key: 'requiredInspections', title: 'Yêu cầu mở thông tin trước khi đi tiếp', help: 'Nút Tiếp tục chỉ dùng được sau khi trẻ đã mở tất cả nội dung bạn chọn.', example: 'Ví dụ: phải xem “Bảng so sánh ba việc” rồi mới được sang cảnh sau.', next: true },
+  { key: 'setFlags', title: 'Ghi nhớ việc trẻ đã làm', help: 'Khi trẻ bấm Tiếp tục, ghi nhận một việc đã hoàn thành. Cảnh rẽ nhánh có thể dựa vào việc này để chọn cảnh tiếp theo.', example: 'Ví dụ: đi tiếp ở đây → ghi nhớ “Đã tìm hiểu công việc” → cảnh rẽ nhánh cho trẻ đi tiếp thay vì yêu cầu xem lại.', next: true },
+  { key: 'effects', title: 'Cộng hoặc trừ điểm khi đi tiếp', help: 'Khi trẻ bấm Tiếp tục, thay đổi các chỉ số bạn chọn, như Tiết kiệm hoặc Rủi ro. Game hiện thay đổi để trẻ xác nhận.', example: 'Ví dụ: đi tiếp ở đây → Tiết kiệm tăng 5 điểm, Rủi ro giảm 2 điểm.', next: true },
+  { key: 'requiredInspections', title: 'Bắt buộc xem thông tin trước khi đi tiếp', help: 'Ẩn nút Tiếp tục cho đến khi trẻ đã mở đủ các nội dung bạn chọn bên dưới.', example: 'Ví dụ: mở “Bảng so sánh ba việc” → đọc và đóng → nút Tiếp tục mới xuất hiện.', next: true },
   { key: 'reviewAction', title: 'Cho trẻ quay lại xem dữ kiện', help: 'Hiện một nút quay lại khi có câu trả lời đang bị khóa. Chọn cảnh chứa dữ kiện giúp trẻ trả lời.', example: 'Ví dụ: nút “Xem lại bảng so sánh” mở lại cảnh giới thiệu công việc.', choice: true },
   { key: 'choiceGroup', title: 'Gộp các câu hỏi vào cùng một quyết định', help: 'Dùng khi nhiều cảnh hỏi lại cùng một quyết định. Game giữ câu trả lời cuối trong nhóm để xét điều kiện và báo cáo.', example: 'Nếu các câu hỏi độc lập, hãy để mỗi cảnh là một quyết định riêng.', choice: true, special: true },
   { key: 'knowledgeUnits', title: 'Gắn kiến thức cho báo cáo học tập', help: 'Gắn cảnh với các mục kiến thức của chương để theo dõi nội dung trẻ đã tiếp cận.', example: 'Chọn mã đã dùng trong chương để báo cáo tổng hợp đúng cùng một mục.', special: true },

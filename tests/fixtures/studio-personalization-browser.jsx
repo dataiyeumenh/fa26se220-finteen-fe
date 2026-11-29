@@ -239,7 +239,7 @@ async function run() {
   await click(document.querySelector('[aria-label="Cảnh sau"]'));
   await click(button('Lời thoại', document.querySelector('.personalization-tabs')));
   await setValue(document.querySelector('[aria-label="Nội dung khi bấm xem"]'), personalizedInspectText);
-  await setValue(document.querySelector('[aria-label="Chữ trên nút bấm để xem"]'), 'Xem phí học thể thao');
+  await setValue(document.querySelector('[aria-label="Tên nút mở thông tin"]'), 'Xem phí học thể thao');
   await click(button('Đổi ảnh', document.querySelector('[aria-labelledby="inspect-panel-title"]')));
   for (let i = 0; i < 60 && !document.querySelector('.sp-asset'); i++) await wait();
   await click(document.querySelector('.sp-asset'));
@@ -247,7 +247,7 @@ async function run() {
   assert(document.querySelector('#inspect-panel-title').textContent.includes('Xem phí học thể thao'), 'Inspect button label not previewed');
   await choose('Sở thích', 'MUSIC');
   assert(document.querySelector('[aria-label="Nội dung khi bấm xem"]').value === originalInspectText && document.querySelector('.inspect-image img').getAttribute('src') === originalImage, 'Inspect edits leaked to an unedited interest');
-  assert(document.querySelector('[aria-label="Chữ trên nút bấm để xem"]').value === 'Mở phong bì', 'Inspect button label leaked to another interest');
+  assert(document.querySelector('[aria-label="Tên nút mở thông tin"]').value === 'Mở phong bì', 'Inspect button label leaked to another interest');
   await choose('Sở thích', 'SPORT');
   await click(button('Lưu nháp'));
   assert(saved.scenes[2].inspect.dataText === originalInspectText && saved.scenes[2].inspect.popupImage === originalImage, 'Inspect personalized edit overwrote the base');

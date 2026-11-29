@@ -43,7 +43,28 @@ export function patchSceneVoice(scene, patch) {
   if (["spokenText", "speaker", "speakerId", "voice"].some(changed)) {
     delete next.voiceUrl;
   }
+  if (['text', 'prompt', 'spokenText', 'speaker', 'speakerId', 'voice'].some(changed) && next.variants) {
+    next.variants = Object.fromEntries(Object.entries(next.variants).map(([label, original]) => {
+      const variant = { ...original };
+      const ownDialogue = ['text', 'prompt'].some(key => typeof variant[key] === 'string' && variant[key].trim());
+      // A new base reading must never override a previously written private line.
+      if (ownDialogue && !variant.spokenText && next.spokenText) variant.spokenText = sceneReadText({ text: variant.text, prompt: variant.prompt });
+      // A private reading without private dialogue belongs to the old base line.
+      if (!ownDialogue && (changed('text') || changed('prompt'))) delete variant.spokenText;
+      const before = { ...scene, ...original }, after = { ...next, ...variant };
+      if (['text', 'prompt', 'spokenText', 'speaker', 'speakerId', 'voice'].some(key => before[key] !== after[key])) delete variant.voiceUrl;
+      return [label, variant];
+    }));
+  }
   return next;
+}
+
+/** Suggestions refer to the saved base sentence, never just a reusable scene ID. */
+export function voiceHintApplicable(scene, hint) {
+  const normalize = value => String(value ?? '').normalize('NFC').replace(/\s+/gu, ' ').trim();
+  return Boolean(scene && scene.id === hint?.sceneId && hint?.text && hint.suggestion?.trim()
+    && normalize(scene.text || scene.prompt) === normalize(hint.text)
+    && (!Object.hasOwn(hint, 'sourceSpokenText') || (scene.spokenText || null) === hint.sourceSpokenText));
 }
 
 /** Infer the server's character default from linked base recordings, never

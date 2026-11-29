@@ -187,7 +187,7 @@ export function MinigamePersonalization({ draft, onChange, tokens, onPickImage, 
   return (
     <div className="studio-personalization">
       <div className="studio-mg-interest">
-      <label>Sở thích áp dụng<select value={interest} onChange={event => onInterestChange(event.target.value)}>{CATALOG.interest.map(value => <option key={value} value={value}>{VALUE_LABELS[value]}</option>)}</select></label>
+      <label>Sở thích áp dụng<select aria-label="Sở thích áp dụng" value={interest} onChange={event => onInterestChange(event.target.value)}>{CATALOG.interest.map(value => <option key={value} value={value}>{VALUE_LABELS[value]}</option>)}</select></label>
       <p className="studio-muted">
         Chỉ đổi chữ và ảnh. Đáp án (Cần / Muốn, đúng / sai, số) giữ nguyên cho mọi bé.
       </p>

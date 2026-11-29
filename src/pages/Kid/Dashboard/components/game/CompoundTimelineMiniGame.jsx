@@ -121,7 +121,7 @@ export function CompoundTimelineMiniGame({
     >
       <header>
         <span>{config.eyebrow}</span>
-        <h2>{config.heading}</h2>
+        <h2 data-studio-game-field="config.heading">{config.heading}</h2>
         <p>{config.intro}</p>
       </header>
       <ol className="compound-stepper" aria-label={texts.progressLabel}>

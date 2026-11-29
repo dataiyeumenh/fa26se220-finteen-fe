@@ -159,7 +159,7 @@ export function BudgetBuilderMiniGame({ game, onComplete, className }) {
           <span className="c2-eyebrow">
             <WalletCards size={16} /> THỬ THÁCH NGÂN SÁCH
           </span>
-          <h2>{t.heading ?? "Chia phong bì thật hợp lý"}</h2>
+          <h2 data-studio-game-field="texts.heading">{t.heading ?? "Chia phong bì thật hợp lý"}</h2>
           <p>{game.instruction}</p>
         </div>
         <div className="c2-counter">
