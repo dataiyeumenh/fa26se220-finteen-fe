@@ -5,6 +5,7 @@ import {
   Code2,
   Copy,
   ImagePlus,
+  FileSearch,
   Layers3,
   Lock,
   Mic,
@@ -12,6 +13,7 @@ import {
   PanelRightClose,
   PanelRightOpen,
   Play,
+  Plus,
   Redo2,
   Save,
   Trash2,
@@ -41,6 +43,7 @@ import {
   typeOf,
 } from "./storyOps";
 import "./editor-canvas.css";
+import { authoringId, INSPECT_DEFAULTS } from './authoringModel';
 
 function Thumbnail({ scene }) {
   return (
@@ -135,6 +138,7 @@ function SceneStage({
   onCharacterRemove,
   onOptionText,
   onInspectChange,
+  onOpenInspect,
   onSpeakerRoleChange,
   baseScene = scene,
 }) {
@@ -154,7 +158,7 @@ function SceneStage({
         index === picked ? { ...item, ...patch } : item,
       ),
     });
-  const textKey = type === "reflection" ? "prompt" : "text";
+  const textKey = type === "reflection" || (type === 'choice' && typeof scene.prompt === 'string') ? "prompt" : "text";
   return (
     <div
       className="stage-frame"
@@ -284,6 +288,7 @@ function SceneStage({
         </div>
       ) : (
         <div className="stage-dialogue">
+          {type === 'choice' && typeof scene.prompt === 'string' && (write ? <textarea className="stage-context" aria-label="Lời dẫn của câu hỏi" rows={1} value={scene.text || ''} onChange={event => update({ text: event.target.value })} placeholder="Lời dẫn trước câu hỏi (có thể để trống)" /> : scene.text && <p className="stage-context">{scene.text}</p>)}
           {type !== "ending" &&
             (write ? (
               <select
@@ -324,7 +329,7 @@ function SceneStage({
             </p>
           )}
           {scene.inspect && (
-            <div className="stage-option">
+            onOpenInspect ? <button type="button" className="stage-inspect-open" aria-label={`Mở và sửa: ${scene.inspect.buttonText || 'Thông tin'}`} onClick={onOpenInspect} title="Mở đúng giao diện game để sửa nội dung"><FileSearch size={20} /><span>{scene.inspect.buttonText || 'Bấm để xem'}</span><span aria-hidden="true">↗</span></button> : <div className="stage-option">
               <span className="stage-option-mark">Nút</span>
               {write ? (
                 <input
@@ -459,6 +464,8 @@ export default function EditorCanvas(props) {
     onPickImage,
     onCharacterAppearance,
     onBackgroundAppearance,
+    onChapterSettings,
+    onSceneSettings,
   } = props;
   const trackRef = useRef(null);
   const [panel, setPanel] = useState(true);
@@ -471,6 +478,7 @@ export default function EditorCanvas(props) {
   const previewScene = preview.scenes[idx];
   const updateCurrent = patch => update(personalizing ? personalizedScenePatch(scene, answers, patch) : patch);
   const updateInspect = patch => update({ inspect: patchInspect(scene.inspect, patch, personalizing ? answers : null) });
+  const configureInspect = () => openDialog({ kind: 'content', title: 'Soạn nội dung mở khi bấm', value: scene.inspect, defaults: INSPECT_DEFAULTS, apply: inspect => update({ inspect }) });
   const updateOptionText = (index, text) => update({ options: scene.options.map((option, i) => i === index ? patchChoiceText(option, text, personalizing ? answers.interest : null) : option) });
   const playback = sceneVoicePlayback(previewScene, voice?.items, scenes);
   const voiceSection = (typeof previewScene?.text === 'string' || typeof previewScene?.prompt === 'string') && (
@@ -548,7 +556,7 @@ export default function EditorCanvas(props) {
     setPersonalTab(warning.path.startsWith('game') ? 'minigame' : 'dialogue');
     requestAnimationFrame(() => {
       const selector = warning.path.startsWith('inspect')
-        ? warning.field === 'buttonText' ? '[aria-label="Chữ trên nút bấm để xem"]' : warning.field === 'popupImage' ? '.inspect-image button' : '[aria-label="Nội dung khi bấm xem"]'
+        ? warning.field === 'buttonText' ? '[aria-label="Chữ trên nút bấm để xem"], [aria-label="Tên nút mở thông tin"]' : warning.field === 'popupImage' ? '.inspect-image button' : '[aria-label="Nội dung khi bấm xem"]'
         : warning.field === 'spokenText' ? '[aria-label="Cách đọc cho giọng"]' : 'textarea.stage-text';
       const target = document.querySelector(selector);
       target?.focus();
@@ -651,6 +659,7 @@ export default function EditorCanvas(props) {
         <div className="scene-editor-tool-group" role="group" aria-label="Nâng cao">
           <span className="scene-editor-tool-label">Nâng cao</span>
           <div className="scene-editor-tool-buttons">
+          {write && <button type="button" disabled={busy || json !== null} onClick={onChapterSettings}>Thiết lập chương</button>}
           <button
             type="button"
             className="scene-quiet"
@@ -861,6 +870,7 @@ export default function EditorCanvas(props) {
                       personalized={personalizing}
                       baseScene={scene}
                       onInspectChange={updateInspect}
+                      onOpenInspect={write && !busy && !personalizing ? configureInspect : undefined}
                       onSpeakerRoleChange={update}
                       onCharacterChange={(index, patch) => {
                         if (personalizing && patch.src) onCharacterAppearance(index, answers.gender, answers.age, patch.src);
@@ -910,6 +920,13 @@ export default function EditorCanvas(props) {
                   onChange={updateInspect}
                   scopeLabel={personalizing ? labelText(`interest:${answers.interest}`) : undefined}
                   onPickImage={onPickImage}
+                  onConfigure={!personalizing ? configureInspect : undefined}
+                  onRemove={!personalizing && write && !busy ? () => {
+                    const id = scene.inspect.id;
+                    const used = scenes.some(item => JSON.stringify({ condition: item.condition, options: item.options, requiredInspections: item.requiredInspections }).includes(`inspected:${id}`) || item.requiredInspections?.includes(id));
+                    if (used) return 'Nút này đang được dùng trong điều kiện. Hãy gỡ các yêu cầu xem nút này trước khi bỏ nút.';
+                    update({ inspect: undefined });
+                  } : undefined}
                 />
               )}
           </div>}
@@ -1040,6 +1057,7 @@ export default function EditorCanvas(props) {
                       <button
                         type="button"
                         className="inspector-wide"
+                        disabled={!write || busy}
                         onClick={() => openDialog({ kind: "minigame" })}
                       >
                         Soạn chữ, đáp án, con số
@@ -1047,6 +1065,10 @@ export default function EditorCanvas(props) {
                     </section>
                   )}
                   {voiceSection}
+                  {!personalizing && <section className="inspector-group" aria-label="Soạn cấu trúc cảnh"><h3>Nội dung và hành động</h3>
+                    {!scene.inspect && ['dialogue', 'choice', 'inspect', 'summary', 'cutscene'].includes(type) && <button type="button" disabled={!write || busy} onClick={() => update({ inspect: { id: `${scene.id}_INS_${authoringId('info')}`, buttonText: 'Xem thông tin', dataText: '', popupImage: '' } })}><Plus size={15} />Thêm nội dung mở khi bấm</button>}
+                    <button type="button" disabled={!write || busy} onClick={onSceneSettings}>Khi trẻ chơi cảnh này</button>
+                  </section>}
                   {write && (
                     <div className="scene-inspector-actions inspector-group">
                       <button

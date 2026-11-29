@@ -42,7 +42,7 @@ async function check(width) {
       auth.accountRequest = (path, options) => path.startsWith('/api/studio/assets') ? Promise.resolve([{ id: 'asset', kind: 'IMAGE', label: 'Ảnh kiểm thử', url: replacement, chapterCode: 'CH04', status: 'IN_USE' }]) : request(path, options);
     }, { scenes: scenes(), replacement });
     await page.getByRole('link', { name: 'Mở CH04', exact: true }).click();
-    await page.getByLabel('Chữ trên nút bấm để xem', { exact: true }).waitFor();
+    await page.locator('.stage-inspect-open').waitFor();
     const layout = await page.evaluate(() => {
       const box = selector => document.querySelector(selector).getBoundingClientRect().toJSON();
       return { preview: box('.scene-editor-workbench'), properties: box('.scene-inspector'), content: box('.scene-content-area'), workspace: box('.scene-editor-body') };
@@ -59,10 +59,10 @@ async function check(width) {
       assert.ok(layout.properties.top >= layout.preview.bottom - 1, 'Mobile properties should follow the preview');
       assert.ok(layout.content.top >= layout.properties.bottom - 1, 'Mobile content should follow the properties');
     }
-    assert.equal(await page.getByLabel('Chữ trên nút bấm để xem', { exact: true }).inputValue(), 'Xem bảng so sánh ba việc');
+    assert.match(await page.locator('.stage-inspect-open').innerText(), /Xem bảng so sánh ba việc/);
     assert.equal(await panel(page).locator('[aria-label="Các ảnh khi mở"] > .inspect-content-list > details').count(), 3);
     await panel(page).getByLabel('Tên nút mở thông tin', { exact: true }).fill('Xem ba công việc');
-    assert.equal(await page.getByLabel('Chữ trên nút bấm để xem', { exact: true }).inputValue(), 'Xem ba công việc');
+    assert.match(await page.locator('.stage-inspect-open').innerText(), /Xem ba công việc/);
     const gallery = panel(page).locator('[aria-label="Các ảnh khi mở"] > .inspect-content-list > details');
     await gallery.nth(1).locator('summary').click();
     await gallery.nth(1).getByLabel('Chú thích ảnh', { exact: true }).fill('Công việc 2');
@@ -96,7 +96,7 @@ async function check(width) {
     await page.getByRole('button', { name: 'Bản gốc', exact: true }).click();
     await page.getByRole('button', { name: 'Cảnh 2: Câu hỏi có nút xem', exact: true }).click();
     await panel(page).getByLabel('Nội dung khi bấm xem', { exact: true }).fill('Thông tin đã chỉnh');
-    assert.equal(await page.getByLabel('Chữ trên nút bấm để xem', { exact: true }).inputValue(), 'Xem lại thông tin');
+    assert.match(await page.locator('.stage-inspect-open').innerText(), /Xem lại thông tin/);
     await page.getByRole('button', { name: 'Cảnh 3: Cảnh có thẻ', exact: true }).click();
     const first = panel(page).locator('[aria-label="Các thẻ thông tin"] > .inspect-content-list > details').first();
     await first.getByLabel('Tiêu đề', { exact: true }).first().fill('Thẻ đã chỉnh 1');

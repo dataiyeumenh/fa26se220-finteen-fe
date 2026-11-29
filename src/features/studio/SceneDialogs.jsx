@@ -2,6 +2,8 @@
 // Ảnh hưởng và khoá làm trên BẢN SAO — chỉ ghi khi bấm Xong; đóng hộp thoại là không đổi gì.
 import { useState } from "react";
 import ConditionFields from "./ConditionFields";
+import { GAME_LABELS } from './gameAuthoring';
+import { conditionForEditing } from './authoringModel';
 import {
   Clapperboard,
   Flag,
@@ -153,7 +155,7 @@ export function AddSceneDialog({ schema, position, scenes, onAdd, onClose }) {
     return (
       <StudioDialog title="Chọn loại mini-game" onClose={onClose} wide>
         <div className="studio-kind-grid">
-          {Object.entries(schema?.minigameKinds || {}).map(([kind, value]) => (
+          {Object.entries({ ...Object.fromEntries(Object.entries(GAME_LABELS).map(([key, label]) => [key, { label, graded: true }])), ...schema?.minigameKinds }).filter(([key]) => key in GAME_LABELS).map(([kind, value]) => (
             <button
               type="button"
               key={kind}
@@ -355,11 +357,11 @@ function questionsBefore(scenes, contextId) {
 
 /** Soạn yêu cầu theo hành động; giữ các nhóm lồng nhau khi chỉnh sửa. */
 export function ConditionDialog({ title, value, reason, withReason, scenes, stats = [], contextId, outcomes, onSave, onRemove, onClose }) {
-  const [cond, setCond] = useState(() => !value ? { all: [] } : value.var ? { all: [structuredClone(value)] } : structuredClone(value));
+  const [cond, setCond] = useState(() => { const normalized = conditionForEditing(value); return normalized?.var ? { all: [normalized] } : normalized; });
   const [message, setMessage] = useState(reason || "");
   const [error, setError] = useState("");
   const questions = questionsBefore(scenes, contextId);
-  const legacy = value && !isStructured(value);
+  const legacy = !isStructured(cond);
   const empty = !cond.var && !(cond.all || cond.any || []).length;
   const sentence = conditionSentence(cond, scenes, Object.fromEntries(stats.map(s => [s.key, s.label])));
   const outcomeLabels = conditionOutcomeLabels(cond);

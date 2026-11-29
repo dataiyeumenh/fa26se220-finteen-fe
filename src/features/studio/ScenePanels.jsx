@@ -18,6 +18,7 @@ import {
 import { SceneThumb } from "./SceneDialogs";
 import { conditionSentence, isStructured, sceneLabel, vnd } from "./storyOps";
 import { INSPECT_CONTENT_GROUPS, INSPECT_CONTENT_LABELS, patchChoiceText, patchInspect } from './variantOps.js';
+import { OPTION_DEFAULTS } from './authoringModel';
 
 function optionProblems(option, scenes) {
   const out = [];
@@ -113,7 +114,7 @@ export function ChoicePanel({
       {scopeLabel && <p className="choice-personalization-hint">{scopeLabel} · Chữ lựa chọn được chỉnh riêng cho nhãn này. Số lựa chọn, thứ tự, cảnh đích, điểm và điều kiện dùng chung cho mọi bản.</p>}
       <ol className="choice-list">
         {options.map((option, index) => {
-          const shown = previewScene?.options?.[index] || option;
+                const shown = previewScene?.options?.[index] || option;
           const problems = optionProblems(shown, scenes);
           const target = scenes.find((item) => item.id === option.nextSceneId),
             targetIndex = scenes.indexOf(target);
@@ -270,6 +271,7 @@ export function ChoicePanel({
                     )}
                   </dd>
                 </div>
+                {!scopeLabel && write && <div><dt>Hành động & điểm</dt><dd><button type="button" className="choice-link" onClick={() => openDialog({ kind: 'content', title: `Hành động và điểm của lựa chọn ${index + 1}`, value: Object.fromEntries(Object.entries(option).filter(([key]) => key in OPTION_DEFAULTS)), defaults: OPTION_DEFAULTS, apply: patch => setOptions(options.map((old, i) => { if (i !== index) return old; const next = { ...old }; Object.keys(OPTION_DEFAULTS).forEach(key => { delete next[key]; }); return { ...next, ...patch }; })) })}>Thiết lập hành động & điểm</button></dd></div>}
                 <div>
                   <dt>Khoá</dt>
                   <dd className="choice-inline">
@@ -355,7 +357,8 @@ function InspectContentFields({ value, onChange, write, onPickImage, personalize
 }
 
 /** Nội dung mở ra từ inspect được gắn vào mọi loại cảnh, kể cả lời thoại và câu hỏi. */
-export function InspectPanel({ scene, write, update, onPickImage, onChange, scopeLabel }) {
+export function InspectPanel({ scene, write, update, onPickImage, onChange, scopeLabel, onConfigure, onRemove }) {
+  const [removeError, setRemoveError] = useState('');
   const inspect = scene.inspect || {};
   const image = inspect.popupImage;
   const set = (patch) => onChange ? onChange(patch) : update({ inspect: patchInspect(inspect, patch) });
@@ -370,7 +373,12 @@ export function InspectPanel({ scene, write, update, onPickImage, onChange, scop
         </h2>
         <p>Sửa chữ trên nút, thông tin và ảnh trẻ sẽ thấy trong cửa sổ mở ra.</p>
         </div>
+        <div className="inspect-panel-tools">
+          {onConfigure && <button type="button" disabled={!write} onClick={onConfigure}><FileSearch size={15} />Sửa trên giao diện game</button>}
+          {onRemove && <button type="button" className="scene-delete" onClick={() => setRemoveError(onRemove() || '')}><Trash2 size={15} />Bỏ nút xem</button>}
+        </div>
       </header>
+      {removeError && <p className="studio-error" role="alert">{removeError}</p>}
       {scopeLabel && <p className="inspect-personalization-hint">{scopeLabel} · Ảnh, chữ trên nút và nội dung hiện ra được chỉnh riêng cho nhãn này.</p>}
       <div className="inspect-overview">
       <label className="inspect-text inspect-trigger-field">Chữ trên nút mở thông tin

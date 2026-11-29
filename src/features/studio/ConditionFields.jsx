@@ -1,7 +1,7 @@
 import { conditionActionChoices, conditionActions, conditionSentence, OP_LABEL } from './storyOps'
 
 /** Chọn theo hành động thực tế, giữ nguyên mã và ý nghĩa của điều kiện khi lưu. */
-export default function ConditionFields({ condition, onChange, scenes, stats, questions, path = '1' }) {
+export default function ConditionFields({ condition, onChange, scenes, stats, questions, path = '1', variables = [] }) {
   const actions = conditionActions(scenes)
   if (Array.isArray(condition.all) || Array.isArray(condition.any)) {
     const mode = Array.isArray(condition.all) ? 'all' : 'any'
@@ -16,7 +16,7 @@ export default function ConditionFields({ condition, onChange, scenes, stats, qu
         <div className="condition-requirement-head"><strong>{list.length > 1 ? `Yêu cầu ${i + 1}` : 'Trẻ cần làm gì?'}</strong>
           <button type="button" onClick={() => setList(list.filter((_, k) => k !== i))} aria-label={`Bỏ yêu cầu ${path}.${i + 1}`}>Bỏ yêu cầu</button>
         </div>
-        <ConditionFields condition={leaf} onChange={next => setList(list.map((item, k) => k === i ? next : item))} scenes={scenes} stats={stats} questions={questions} path={`${path}.${i + 1}`} />
+        <ConditionFields condition={leaf} onChange={next => setList(list.map((item, k) => k === i ? next : item))} scenes={scenes} stats={stats} questions={questions} path={`${path}.${i + 1}`} variables={variables} />
       </div>)}
       {!list.length && <p className="condition-empty">{mode === 'all' ? 'Không có yêu cầu: trẻ luôn được xem cảnh ở mục “Nếu có”.' : 'Không có yêu cầu nào để đáp ứng: trẻ luôn xem cảnh ở mục “Nếu không”.'}</p>}
       <button type="button" className="studio-link-button" onClick={() => setList([...list, { var: '', op: '==', value: '' }])}>+ Thêm yêu cầu</button>
@@ -24,7 +24,9 @@ export default function ConditionFields({ condition, onChange, scenes, stats, qu
   }
   const name = String(condition.var || '')
   const kind = name.startsWith('flag:') || name.startsWith('inspected:') ? 'action' : name.startsWith('choice:') ? 'choice' : name
-  const categories = [['action', 'Một việc trẻ đã làm'], ['choice', 'Câu trả lời trẻ đã chọn'], ['money', 'Số tiền trẻ đang có'], ['miniGameScore', 'Điểm trò chơi'], ...stats.map(s => [s.key, s.label])]
+  const categories = [['action', 'Một việc trẻ đã làm'], ['choice', 'Câu trả lời trẻ đã chọn'], ['money', 'Số tiền trẻ đang có'], ['miniGameScore', 'Điểm trò chơi'], ...stats.map(s => [s.key, s.label]), ...variables]
+  const booleanVariable = variables.some(([key, , boolean]) => key === kind && boolean === true)
+  const textVariable = variables.some(([key, , type]) => key === kind && type === 'text')
   const patch = next => onChange({ ...condition, ...next })
   const action = actions.find(item => item.var === name)
   const question = questions[name.slice(7)]
@@ -33,7 +35,7 @@ export default function ConditionFields({ condition, onChange, scenes, stats, qu
     else if (next === 'choice') {
       const group = Object.keys(questions)[0]
       onChange({ var: group ? `choice:${group}` : '', op: '==', value: questions[group]?.options[0]?.id ?? '' })
-    } else onChange({ var: next, op: '>=', value: 0 })
+    } else { const type = variables.find(([key]) => key === next)?.[2]; onChange({ var: next, op: type ? '==' : '>=', value: type === true ? true : type === 'text' ? '' : 0 }) }
   }
   return <div className="condition-fields">
     <label className="condition-field">Dựa vào
@@ -75,7 +77,9 @@ export default function ConditionFields({ condition, onChange, scenes, stats, qu
         <select aria-label={`Cách kiểm tra câu trả lời ${path}`} value={condition.op} onChange={e => patch({ op: e.target.value })}><option value="==">Trẻ đã chọn câu trả lời này</option><option value="!=">Trẻ không chọn câu trả lời này</option></select>
       </label>
     </>}
-    {categories.some(([key]) => key === kind) && !['action', 'choice'].includes(kind) && <div className="condition-number">
+    {booleanVariable && <label className="condition-field">Kết quả cần có<select aria-label={`Kết quả ${path}`} value={String(condition.op === '!=' ? !condition.value : condition.value)} onChange={event => patch({ op: '==', value: event.target.value === 'true' })}><option value="true">Có</option><option value="false">Không</option></select></label>}
+    {textVariable && <label className="condition-field">Hành động được chọn cuối cùng<select aria-label={`Hành động cuối ${path}`} value={condition.value || ''} onChange={event => patch({ op: '==', value: event.target.value })}><option value="">Chọn một hành động đã khai ở lựa chọn</option>{condition.value && !scenes.some(scene => scene.options?.some(option => option.flag === condition.value)) && <option value={condition.value}>{condition.value}</option>}{scenes.flatMap(scene => (scene.options || []).filter(option => option.flag).map(option => <option key={`${scene.id}-${option.id}`} value={option.flag}>{option.text || option.label || option.flag}</option>))}</select></label>}
+    {categories.some(([key]) => key === kind) && !['action', 'choice'].includes(kind) && !booleanVariable && !textVariable && <div className="condition-number">
       <label className="condition-field">Mức cần đạt<select aria-label={`Cách so sánh ${path}`} value={condition.op} onChange={e => patch({ op: e.target.value })}>{Object.entries(OP_LABEL).map(([key, text]) => <option key={key} value={key}>{text}</option>)}</select></label>
       <label className="condition-field">{kind === 'money' ? 'Số tiền (đồng)' : 'Số điểm'}<input aria-label={`Giá trị ${path}`} type="number" value={condition.value ?? ''} onChange={e => patch({ value: e.target.value === '' ? '' : Number(e.target.value) })} /></label>
     </div>}

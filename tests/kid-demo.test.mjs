@@ -8,9 +8,13 @@ import { renderToString } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 
 test("guest demo offers only chapter 1 and learners never render a player before progress is loaded", async () => {
-  globalThis.localStorage = { getItem() {}, setItem() {} };
-  globalThis.sessionStorage = { getItem() {}, setItem() {} };
-  const server = await createServer({ server: { middlewareMode: true }, appType: "custom" });
+  const memory = () => {
+    const data = new Map();
+    return { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, String(value)), removeItem: key => data.delete(key), key: index => [...data.keys()][index] ?? null, get length() { return data.size; } };
+  };
+  globalThis.localStorage = memory();
+  globalThis.sessionStorage = memory();
+  const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: "custom" });
   const originalFetch = globalThis.fetch;
   try {
     const { GuestDemo } = await server.ssrLoadModule("/src/features/workspace/KidPages.jsx");

@@ -15,12 +15,16 @@ import {
 import { MinigamePersonalization } from "./PersonalizationPanel";
 import { personalizationDisplay } from './variantOps.js';
 import './minigame-dialog.css';
+import ContentForm from './ContentForm';
+import { replaceGamePreset, gamePresets, synchronizeAnswers } from './gameAuthoring';
+import './content-authoring.css';
 
 const TABS = [
   ["texts", "Chữ trên màn chơi"],
   ["answers", "Đáp án"],
   ["settings", "Con số và ảnh"],
   ["variants", "Theo bé"],
+  ["structure", "Câu hỏi & luật chơi"],
   ["json", "Nâng cao (JSON)"],
 ];
 const TAB_HELP = {
@@ -29,6 +33,7 @@ const TAB_HELP = {
   settings: ['Thiết lập màn chơi', 'Điều chỉnh các con số và thay hình ảnh dùng chung cho mọi bé.'],
   variants: ['Nội dung theo sở thích của bé', 'Chọn sở thích, rồi mở nội dung muốn thay. Phần để trống sẽ dùng bản gốc.'],
   json: ['Chỉnh dữ liệu JSON', 'Dành cho chỉnh sửa nâng cao. Dữ liệu cần đúng định dạng trước khi chuyển tab hoặc bấm Xong.'],
+  structure: ['Tạo và sắp xếp màn chơi', 'Thêm câu hỏi, vòng chơi, đáp án và luật chấm bằng các ô nhập. Mở từng nhóm để chỉnh.'],
 };
 
 export default function MinigameDialog({
@@ -42,6 +47,7 @@ export default function MinigameDialog({
   onClose,
 }) {
   const [draft, setDraft] = useState(() => structuredClone(game || {}));
+  const [blueprint, setBlueprint] = useState(() => structuredClone(game || {}));
   const [tab, setTab] = useState(initialTab);
   const [json, setJson] = useState(null);
   const [error, setError] = useState("");
@@ -79,12 +85,12 @@ export default function MinigameDialog({
   const save = () => {
     if (tab === "json" && json !== null) {
       try {
-        return onSave(JSON.parse(json));
+        return onSave(synchronizeAnswers(JSON.parse(json), game));
       } catch (problem) {
         return setError(vietnameseError(problem));
       }
     }
-    onSave(draft);
+    onSave(synchronizeAnswers(draft, game));
   };
   return (
     <Dialog
@@ -115,7 +121,7 @@ export default function MinigameDialog({
         <nav className="studio-mg-navigation" aria-label="Các phần soạn mini-game">
         {!!missing.length && (
           <p className="studio-error">
-            Khuôn yêu cầu thêm: {missing.join(", ")}. Bổ sung ở Nâng cao (JSON).
+            Màn chơi cần bổ sung: {missing.join(", ")}. Mở Câu hỏi & luật chơi để hoàn thiện.
           </p>
         )}
         <div className="studio-tabs" role="tablist" aria-label="Nội dung mini-game">
@@ -283,7 +289,7 @@ export default function MinigameDialog({
                     ))}
                 </ul>
                 <p className="studio-muted">
-                  Sửa ở Nâng cao (JSON), mục grade.rule của từng câu.
+                  Mở Câu hỏi & luật chơi để chỉnh cách chấm của từng câu.
                 </p>
               </details>
             )}
@@ -308,7 +314,7 @@ export default function MinigameDialog({
               <div className="studio-mg-images">
                 {images.map((field) => (
                   <figure key={field.path.join(".")}>
-                    <img src={getAt(displayed, field.path)} alt="" />
+                    {getAt(displayed, field.path) ? <img src={getAt(displayed, field.path)} alt="" /> : <span className="studio-muted">Chưa chọn ảnh</span>}
                     <figcaption>{field.label}</figcaption>
                     <button
                       type="button"
@@ -341,6 +347,10 @@ export default function MinigameDialog({
             onChange={(path, value) => edit(path, value)}
           />
         )}
+        {tab === 'structure' && <div className="content-form-object">
+          <label className="content-form-field">Mẫu màn chơi<select aria-label="Mẫu màn chơi" value="" onChange={event => { if (event.target.value) { const next = replaceGamePreset(draft, event.target.value); setDraft(next); setBlueprint(structuredClone(next)); } }}><option value="">Giữ nội dung đang soạn</option>{gamePresets(draft.kind).map(item => <option key={item.key} value={item.key}>{item.label}</option>)}</select><small>Chọn mẫu sẽ thay nội dung trong cửa sổ này. Bấm Thôi để hủy thay đổi.</small></label>
+          <ContentForm value={draft} onChange={next => setDraft(previous => synchronizeAnswers(next, previous))} sample={blueprint} displayValue={displayed} defaults={{ onComplete: { setFlags: {} } }} onPickImage={onPickImage} gameKind={draft.kind} roundChoices={(draft.config?.rounds || []).map((round, index) => [index, typeof round === 'string' ? round : round.title || round.label || `Vòng ${index + 1}`])} />
+        </div>}
 
         {tab === "json" && (
           <label className="studio-block-field">

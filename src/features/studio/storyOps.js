@@ -2,6 +2,8 @@
 // tìm chỗ cần sửa (gom theo gốc), đọc điều kiện thành câu và tính điều kiện khi chơi thử.
 // Hàm thuần — không đụng React, nhận mảng cảnh và trả mảng mới (không sửa mảng cũ).
 
+import { remapOwnedIds } from './authoringModel.js';
+
 export const REF_KEYS = [
   "nextSceneId",
   "onPassSceneId",
@@ -203,7 +205,7 @@ export function removeLinked(scenes, index) {
 /** nhân đôi: cảnh một đường thì bản sao đứng ngay sau; câu hỏi thì bản sao đứng trước, mọi lựa chọn về câu gốc */
 export function duplicateLinked(scenes, index, id) {
   const source = scenes[index],
-    copy = structuredClone(source);
+    copy = remapOwnedIds(source, id);
   copy.id = id;
   delete copy.voiceUrl;
   delete copy.onFailSceneId;
@@ -381,6 +383,11 @@ export function conditionActions(scenes) {
       if (option.flag) resettable.add(`flag:${option.flag}`);
     }
     record(scene.game?.onComplete?.setFlags, `Hoàn thành trò chơi “${scene.game?.title || sceneLabel(scene)}”`);
+    const projection = scene.game?.config?.planner?.projectionFlags;
+    if (scene.game?.config?.mode === 'planner' && typeof projection?.feasible === 'string' && typeof projection?.yearSavings === 'string') {
+      add(`flag:${projection.feasible}`, { label: `Lập được kế hoạch khả thi trong “${scene.game.title || sceneLabel(scene)}”`, location });
+      resettable.add(`flag:${projection.feasible}`);
+    }
   });
   return [...catalog.values()].map(item => ({ ...item, resettable: resettable.has(item.var) }));
 }

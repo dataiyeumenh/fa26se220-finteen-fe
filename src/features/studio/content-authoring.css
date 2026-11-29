@@ -1,0 +1,46 @@
+.content-authoring-dialog[data-dialog-layout="studio-content"] { display: flex; flex-direction: column; width: min(920px, calc(100vw - 32px)); max-width: 920px; max-height: calc(100dvh - 32px); padding: 0; gap: 0; overflow: hidden; border-radius: 18px; }
+.content-authoring-dialog > header { padding: 24px 60px 18px 24px; border-bottom: 1px solid var(--line); }
+.content-authoring-dialog > header p { margin-top: 8px; line-height: 1.6; }
+.content-authoring-body { padding: 22px 24px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; background: #f7faf8; }
+.content-authoring-dialog > footer { padding: 16px 24px; border-top: 1px solid var(--line); }
+.content-form-object, .content-form-copy, .content-form-item-body, .content-form-list { display: grid; gap: 14px; min-width: 0; }
+.content-form-field, .content-form-add { display: grid; gap: 6px; font-size: 13px; color: var(--ink); min-width: 0; }
+.content-form-field textarea, .content-form-field input, .content-form-field select, .content-form-add select { width: 100%; line-height: 1.6; min-width: 0; }
+.content-form-field textarea { resize: vertical; }
+.content-form-group, .content-form-item { min-width: 0; border: 1px solid var(--line); border-radius: 10px; padding: 14px; background: #fff; }
+.content-form-group > summary, .content-form-item > summary { cursor: pointer; color: var(--ink); font-size: 14px; font-weight: 600; line-height: 1.6; overflow-wrap: anywhere; }
+.content-form-group > .content-form-object, .content-form-group > .content-form-list, .content-form-item-body { margin-top: 14px; }
+.content-form-section-title, .content-form-item-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.content-form-section-title { justify-content: space-between; }
+.content-form-section-title h3 { font-size: 14px; font-weight: 600; margin: 0; }
+.content-form-section-title small { color: var(--muted); font-size: 12px; font-weight: 400; }
+.content-form-toggle { display: flex; gap: 10px; align-items: start; font-size: 14px; line-height: 1.5; }
+.content-form-toggle input { margin-top: 4px; width: 16px; height: 16px; accent-color: var(--accent); }
+.content-form-map { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; border-top: 1px solid var(--line); padding-top: 12px; }
+.content-form-map label { display: grid; gap: 5px; font-size: 12px; }
+.content-form-property { position: relative; min-width: 0; }
+.studio-dialog .content-form-remove { position: absolute; right: 0; top: 1px; width: 26px; min-height: 24px; padding: 2px; border: 0; background: transparent; color: var(--muted); }
+.content-form-property > .content-form-field, .content-form-property > .content-form-toggle, .content-form-property > .content-form-group > summary { padding-right: 28px; }
+.content-form-group.is-collection { border: 0; padding: 0; background: transparent; }
+.content-form-group.is-collection > summary { display: none; }
+.content-form-group.is-collection > .content-form-list { margin-top: 0; }
+.content-form-group.is-collection > .content-form-list > .content-form-section-title { padding-right: 30px; }
+.content-authoring-dialog .studio-dialog-actions > .studio-muted { flex: 1; }
+.content-authoring-dialog .studio-dialog-actions > button { min-width: 84px; min-height: 40px; }
+.content-form-id { font-size: 11px; color: var(--muted); margin: 0; overflow-wrap: anywhere; }
+.content-form-image { display: grid; gap: 8px; margin: 0; max-width: 280px; font-size: 13px; }
+.content-form-image img { max-width: 100%; width: 240px; height: 140px; object-fit: contain; border: 1px solid var(--line); border-radius: 8px; background: var(--wash); }
+.content-form-condition { border: 1px solid var(--line); border-radius: 10px; padding: 14px; min-width: 0; }
+.content-form-condition legend { font-size: 13px; }
+.scene-authoring-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.scene-authoring-actions button { flex: 1; }
+.stage-context { display: block; width: 100%; min-height: 36px; resize: vertical; border: 0; background: transparent; font: inherit; color: inherit; font-size: 12px; padding: 4px; }
+.inspect-panel-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.inspect-hotspot-preview { position: relative; width: min(100%, 560px); aspect-ratio: 16 / 9; background: #263b30 center / contain no-repeat; border-radius: 10px; overflow: hidden; touch-action: none; }
+.inspect-hotspot-preview > button { position: absolute; background: #00a57744; border: 2px solid #00a577; color: #fff; cursor: move; min-height: 0; padding: 2px; font-size: 12px; }
+@media (max-width: 600px) {
+  .content-authoring-dialog > header, .content-authoring-dialog > footer { padding: 16px; }
+  .content-authoring-body { padding: 16px; }
+  .content-form-group, .content-form-item { padding: 10px; }
+  .content-authoring-dialog .studio-dialog-actions > span { flex-basis: 100%; }
+}

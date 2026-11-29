@@ -1,5 +1,5 @@
-// Soạn chương + chơi thử (bản demo). Nội dung đúng hình dạng chapterNV2GameData; GET …/draft trả URL ảnh thật, lưu lại
-// nguyên vậy BE tự đổi về {{ASSET_BASE}}. Sửa nhanh các trường hay đổi; trường khác sửa ở chế độ JSON.
+// Soạn chương và chơi thử bằng cùng dữ liệu chapterNV2GameData.
+// GET …/draft trả URL ảnh thật; BE đổi lại {{ASSET_BASE}} khi lưu.
 import { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { auth } from '../../api/auth.api'
@@ -10,6 +10,10 @@ import EditorCanvas from './EditorCanvas'
 import { nextSceneId } from './sceneEditing'
 import { TYPE_LABEL, duplicateLinked, insertLinked, insertAtPosition, moveScene, removeLinked, sceneLabel, storyIssues } from './storyOps'
 import MinigameDialog from './MinigameDialog'
+import ContentDialog from './ContentDialog'
+import SceneBehaviorDialog from './SceneBehaviorDialog'
+import { CHAPTER_DEFAULTS, SCENE_DEFAULTS, conditionForEditing } from './authoringModel'
+import { createGame } from './gameAuthoring'
 import { previewPersonalization, pruneEmptyVariants, setBackgroundAppearance, setCharacterAppearance, VOICES } from './variantOps.js'
 import { AddSceneDialog, CharacterDialog, ConditionDialog, EffectDialog, PlayDialog, ScenePickerDialog } from './SceneDialogs'
 import { prepareDraftV2, parseCondition } from './draftV2'
@@ -27,6 +31,7 @@ function template(code) {
     version: '1.0.0',
     initialStats: { SAVING: 50, HAPPINESS: 50 },
     sprites: {},
+    metadata: { chapterId: code },
     scenes: [
       { id: `${code}_SC01`, type: 'dialogue', title: 'Mở đầu', background: '', characters: [], speaker: 'An', speakerId: 'AN', text: 'Lời thoại đầu tiên…', nextSceneId: `${code}_CHOICE` },
       {
@@ -320,12 +325,11 @@ export default function EditorPage({ notify, code, onNavigationStateChange, save
     const fresh = { id, type, title: '', background: source?.background || '', characters: structuredClone(source?.characters || []) }
     if (['dialogue', 'summary', 'cutscene', 'ending', 'choice', 'inspect'].includes(type)) fresh.text = ''
     if (type === 'reflection') fresh.prompt = ''
-    if (type === 'choice') fresh.options = [{ id: `${id}_OPT1`, text: '' }, { id: `${id}_OPT2`, text: '' }]
+    if (type === 'choice') { fresh.prompt = ''; fresh.options = [{ id: `${id}_OPT1`, text: '' }, { id: `${id}_OPT2`, text: '' }] }
     if (type === 'inspect') fresh.inspect = { id: `${id}_INS`, buttonText: 'Bấm để xem', dataText: '' }
     if (type === 'conditional') fresh.condition = { all: [] }
     if (type === 'minigame') {
-      const sample = scenes.find(s => s.game?.kind === gameKind)?.game
-      fresh.game = { ...(sample ? structuredClone(sample) : { title: schemaQuery.data?.minigameKinds?.[gameKind]?.label || 'Mini-game' }), id: `${id}_GAME`, kind: gameKind }
+      fresh.game = createGame(gameKind, `${id}_GAME`)
     }
     const result = insertAtPosition(scenes, position, fresh)
     commit({ ...content, scenes: result.scenes }, result.index)
@@ -403,6 +407,8 @@ export default function EditorPage({ notify, code, onNavigationStateChange, save
       onCharacterAppearance={(index, gender, age, url) => commit(setCharacterAppearance(content, scene.id, index, gender, age, url))}
       onBackgroundAppearance={(gender, age, url) => commit(setBackgroundAppearance(content, scene.id, gender, age, url))}
       write={write} busy={busy} dirty={dirty} json={json}
+      onChapterSettings={() => setDialog({ kind: 'content', title: 'Thiết lập chương và kết thúc', value: Object.fromEntries(Object.entries(content).filter(([key]) => key in CHAPTER_DEFAULTS)), defaults: CHAPTER_DEFAULTS, apply: patch => { const next = { ...content }; Object.keys(CHAPTER_DEFAULTS).forEach(key => { delete next[key]; }); commit({ ...next, ...patch }); } })}
+      onSceneSettings={() => setDialog({ kind: 'scene-behavior' })}
       setJson={value => { setJson(value); setDirty(true) }} toggleJson={toggleJson} save={save} update={update} schemaQuery={schemaQuery}
       warnings={warnings} refreshError={refreshError} conditionDrafts={conditionDrafts} editCondition={editCondition} onSuggestVoice={suggestVoice} onRenderVoice={renderVoice} voice={voice}
       history={{ undo, redo, canUndo: history.past.length > 0, canRedo: history.future.length > 0 }} notice={notice} issues={storyIssues(scenes)}
@@ -419,11 +425,13 @@ export default function EditorPage({ notify, code, onNavigationStateChange, save
       setPicking(false)
     }} />}
     {dialog?.kind === 'add' && <AddSceneDialog schema={schemaQuery.data} position={dialog.position} scenes={scenes} onAdd={addScene} onClose={close} />}
+    {dialog?.kind === 'content' && <ContentDialog title={dialog.title} value={dialog.value} defaults={dialog.defaults} scenes={scenes} stats={stats} tokens={content.personalization?.tokens} background={scene?.background} onPickImage={apply => setPicking(() => apply)} onClose={close} onSave={value => { dialog.apply(value); close(); }} />}
+    {dialog?.kind === 'scene-behavior' && <SceneBehaviorDialog scene={scene} chapter={{ ...content, id: code }} scenes={scenes} stats={stats} onClose={close} onPickImage={apply => setPicking(() => apply)} onSave={patch => { const next = { ...scene }; Object.keys(SCENE_DEFAULTS).forEach(key => { delete next[key]; }); commit({ ...content, scenes: scenes.map((item, i) => i === idx ? { ...next, ...patch } : item) }); close(); }} />}
     {dialog?.kind === 'target' && <ScenePickerDialog title={dialog.title} scenes={scenes} currentId={dialog.currentId} onClose={close} onPick={id => { dialog.apply(id); close() }} />}
     {dialog?.kind === 'effect' && option && <EffectDialog option={option} stats={stats} onClose={close} onSave={patch => { setOption(dialog.index, patch); close(); notify('Đã cập nhật ảnh hưởng của lựa chọn.', true) }} />}
-    {dialog?.kind === 'lock' && option && <ConditionDialog title={`Khoá lựa chọn “${String(option.text || option.label || '').slice(0, 50)}”`} withReason value={option.condition} reason={option.lockedReason} scenes={scenes} stats={stats} contextId={scene.id}
-      onClose={close} onRemove={() => { setOption(dialog.index, { condition: undefined, lockedReason: undefined }); close() }}
-      onSave={(condition, lockedReason) => { setOption(dialog.index, { condition, lockedReason }); close(); notify('Đã khoá lựa chọn.', true) }} />}
+    {dialog?.kind === 'lock' && option && <ConditionDialog title={`Khoá lựa chọn “${String(option.text || option.label || '').slice(0, 50)}”`} withReason value={conditionForEditing(option.condition, option.requires)} reason={option.lockedReason || option.requires?.lockedReason} scenes={scenes} stats={stats} contextId={scene.id}
+      onClose={close} onRemove={() => { setOption(dialog.index, { condition: undefined, lockedReason: undefined, requires: undefined }); close() }}
+      onSave={(condition, lockedReason) => { const remaining = Object.fromEntries(Object.entries(option.requires || {}).filter(([key]) => !['minMoney', 'flags', 'inspected', 'lockedReason'].includes(key))); setOption(dialog.index, { condition, lockedReason, requires: Object.keys(remaining).length ? remaining : undefined }); close(); notify('Đã khoá lựa chọn.', true) }} />}
     {dialog?.kind === 'condition' && <ConditionDialog title="Điều kiện rẽ nhánh" value={scene.condition} scenes={scenes} stats={stats} contextId={scene.id}
       outcomes={{ yes: sceneLabel(scenes.find(s => s.id === scene.ifTrueSceneId)), no: sceneLabel(scenes.find(s => s.id === scene.ifFalseSceneId)) }}
       onClose={close} onRemove={() => { update({ condition: { all: [] } }); close() }} onSave={condition => { update({ condition }); close() }} />}

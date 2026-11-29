@@ -112,8 +112,12 @@ test("personalization cache is scoped to the current SLOT login and rejects late
 test("learners fetch personalized chapters; public previews keep the original API and content metadata is preserved", async () => {
   const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: "custom" });
   const originalFetch = globalThis.fetch;
-  globalThis.sessionStorage = { getItem() {}, setItem() {} };
-  globalThis.localStorage = { getItem() {}, setItem() {} };
+  const memory = () => {
+    const data = new Map();
+    return { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, String(value)), removeItem: key => data.delete(key) };
+  };
+  globalThis.sessionStorage = memory();
+  globalThis.localStorage = memory();
   const calls = [];
   globalThis.fetch = async (url, init) => {
     calls.push({ url, ...init });

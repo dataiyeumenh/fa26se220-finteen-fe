@@ -1,3 +1,4 @@
+import { InspectPaperDialog } from './InspectPaperDialog';
 import { MINI_GAME_FRAMES, miniGameKindOf } from "./miniGameFrames.js";
 import {
   evaluateCondition,
@@ -398,7 +399,7 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
     choiceLedger,
   });
 
-  const resolveNavigableSceneIndex = (startIndex) => {
+  const resolveNavigableSceneIndex = (startIndex, context = conditionContext()) => {
     let index = startIndex;
     let guard = 0;
 
@@ -410,7 +411,7 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
 
       const branchResult = evaluateCondition(
         candidate.condition,
-        conditionContext(),
+        context,
         "scene",
       );
       const targetId = branchResult
@@ -578,8 +579,8 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
       !hasChoiceOptions &&
       sceneIndex < totalScenes - 1);
 
-  const goToSceneIndex = (nextIndex) => {
-    const resolved = resolveNavigableSceneIndex(nextIndex);
+  const goToSceneIndex = (nextIndex, context) => {
+    const resolved = resolveNavigableSceneIndex(nextIndex, context);
     setScenePath((current) => [...current, resolved]);
   };
 
@@ -633,6 +634,7 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
       );
     if (!canGoNext && !completedRequired) return;
 
+    let nextMoney = money;
     if (data.metadata?.chapterId === "CH08" && scene.marketSettlement) {
       const settlement = chapterEightSettlement(
         futurePlan.portfolio,
@@ -648,11 +650,22 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
           ...previous,
           [settlement.eventId]: true,
         }));
+        nextMoney = Math.max(0, money + settlement.delta);
         setMoney((previous) => Math.max(0, previous + settlement.delta));
         if (settlement.delta) setMoneyFx(settlement.delta);
       }
     }
 
+    // React batches the state updates below. A conditional immediately after
+    // this scene must evaluate the completed scene's flags and scores.
+    const nextContext = {
+      ...conditionContext(),
+      flags: { ...flags, ...scene.setFlags },
+      stats: scene.effects && !sceneActionApplied[scene.id]
+        ? applyStatEffects(stats, scene.effects) : stats,
+      money: nextMoney,
+      inspectedIds: completedInspection ? { ...inspectedIds, [completedInspection]: true } : inspectedIds,
+    };
     runTransitionWithEffects({
       sceneId: scene.id,
       effects: scene.effects,
@@ -664,12 +677,12 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
           scene.nextSceneId &&
           typeof sceneIndexById[scene.nextSceneId] === "number"
         ) {
-          goToSceneIndex(sceneIndexById[scene.nextSceneId]);
+          goToSceneIndex(sceneIndexById[scene.nextSceneId], nextContext);
           return;
         }
 
         const nextIndex = Math.min(sceneIndex + 1, totalScenes - 1);
-        goToSceneIndex(nextIndex);
+        goToSceneIndex(nextIndex, nextContext);
       },
     });
   };
@@ -1694,62 +1707,7 @@ export function VisualNovelPlayer({ data: rawData, progressOwner = null, learner
         />
       )}
       {inspectPopup && !inspectPopup.cards && (
-        <div className="vn-inspect-modal">
-          <div
-            className="vn-inspect-paper"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="vn-inspect-title"
-          >
-            <div className="flex items-start justify-between mb-4">
-              <h3 id="vn-inspect-title" className="vn-inspect-title">
-                {inspectPopup.buttonText}
-              </h3>
-              <button
-                onClick={closeInspectPopup}
-                className="vn-inspect-close"
-                aria-label="Đóng"
-              >
-                ×
-              </button>
-            </div>
-            {inspectPopup.popupImage && (
-              <img
-                src={inspectPopup.popupImage}
-                alt={inspectPopup.buttonText}
-                className="w-full rounded-lg mb-4 max-h-96 object-contain"
-              />
-            )}
-            {inspectPopup.popupImages?.length > 0 && (
-              <div className="vn-popup-grid">
-                {inspectPopup.popupImages.map((image) => (
-                  <figure key={image.src}>
-                    <img
-                      src={image.src}
-                      alt={image.caption || inspectPopup.buttonText}
-                    />
-                    {image.caption && <figcaption>{image.caption}</figcaption>}
-                    {image.description && (
-                      <p
-                        style={{
-                          fontSize: "13px",
-                          color: "#ffffffcc",
-                          margin: "4px 0 0 0",
-                        }}
-                      >
-                        {image.description}
-                      </p>
-                    )}
-                  </figure>
-                ))}
-              </div>
-            )}
-            <p className="vn-inspect-note">{inspectPopup.dataText}</p>
-            <button onClick={closeInspectPopup} className="vn-inspect-done">
-              Đóng
-            </button>
-          </div>
-        </div>
+        <InspectPaperDialog inspect={inspectPopup} onClose={closeInspectPopup} />
       )}
       {pendingEffects && (
         <div className="absolute inset-0 z-[60] bg-black/45 backdrop-blur-sm flex items-center justify-center p-4">

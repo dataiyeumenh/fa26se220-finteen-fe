@@ -8,26 +8,33 @@ import {
   UserRound,
 } from "lucide-react";
 import "./phone-inspect.css";
+import { InspectField } from './InspectField';
 
-export function PhoneInspectDialog({ inspect, onClose }) {
+export function PhoneInspectDialog({ inspect, onClose, editor }) {
   const [active, setActive] = useState(inspect.cards[0].id);
   const [seen, setSeen] = useState([inspect.cards[0].id]);
   const dialog = useRef(null);
+  const editing = Boolean(editor);
   const done = inspect.cards.every((card) => seen.includes(card.id));
-  const card = inspect.cards.find((card) => card.id === active);
+  const card = inspect.cards.find((card) => card.id === (editor?.activeCardId || active)) || inspect.cards[0];
+  const cardIndex = inspect.cards.indexOf(card);
+  const field = (key, label) => <InspectField editor={editor} path={['cards', cardIndex, key]} value={card[key]} label={label} />;
   const open = (id) => {
     setActive(id);
+    editor?.onActiveCard?.(id);
     setSeen((previous) => [...new Set([...previous, id])]);
   };
   useEffect(() => {
+    if (editing) return;
     const previous = document.activeElement;
     dialog.current
       ?.querySelector('[role="tab"][aria-selected="true"]')
       ?.focus();
     return () => previous?.focus();
-  }, []);
+  }, [editing]);
   function keys(event) {
     if (event.key === "Escape") {
+      if (editor) return;
       event.preventDefault();
       event.stopPropagation();
       if (done) onClose();
@@ -38,7 +45,7 @@ export function PhoneInspectDialog({ inspect, onClose }) {
       ["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)
     ) {
       event.preventDefault();
-      const index = inspect.cards.findIndex((card) => card.id === active);
+      const index = inspect.cards.findIndex((item) => item.id === card.id);
       const next =
         event.key === "Home"
           ? 0
@@ -54,7 +61,7 @@ export function PhoneInspectDialog({ inspect, onClose }) {
       );
       return;
     }
-    if (event.key !== "Tab") return;
+    if (editor || event.key !== "Tab") return;
     const controls = [
       ...dialog.current.querySelectorAll(
         'button:not(:disabled):not([tabindex="-1"]),[role="tabpanel"]',
@@ -75,8 +82,8 @@ export function PhoneInspectDialog({ inspect, onClose }) {
       <section
         ref={dialog}
         className="phone-inspect-dialog"
-        role="dialog"
-        aria-modal="true"
+        role={editor ? 'region' : 'dialog'}
+        aria-modal={editor ? undefined : 'true'}
         aria-labelledby="ch7-phone-title"
         onKeyDown={keys}
       >
@@ -94,14 +101,14 @@ export function PhoneInspectDialog({ inspect, onClose }) {
           </span>
           <div>
             <p>ĐIỆN THOẠI CỦA AN · MÔ PHỎNG</p>
-            <h3 id="ch7-phone-title">{card.label}</h3>
+            <h3 id="ch7-phone-title">{field('label', 'tên mục điện thoại')}</h3>
           </div>
         </header>
         <main
           className="phone-screen"
           role="tabpanel"
-          id={`phone-panel-${active}`}
-          aria-labelledby={`phone-tab-${active}`}
+          id={`phone-panel-${card.id}`}
+          aria-labelledby={`phone-tab-${card.id}`}
           tabIndex={0}
         >
           {!card.contacts ? (
@@ -110,22 +117,22 @@ export function PhoneInspectDialog({ inspect, onClose }) {
                 <span className="phone-avatar" aria-hidden="true">
                   <UserRound size={24} />
                 </span>
-                <b>{card.sender}</b>
-                <small>{card.senderNote}</small>
+                <b>{field('sender', 'người gửi')}</b>
+                <small>{field('senderNote', 'thông tin người gửi')}</small>
               </div>
               <p className="phone-message-time">Tin vừa nhận</p>
               <div className="phone-message-bubble" data-phone-message>
-                {card.message}
+                {field('message', 'nội dung tin nhắn')}
               </div>
               <p className="phone-message-context">
                 <Info size={16} aria-hidden="true" />
-                <span>{card.context}</span>
+                <span>{field('context', 'ghi chú dưới tin nhắn')}</span>
               </p>
               {inspect.shared && (
                 <aside className="phone-notice">
-                  <b>{inspect.shared.label}</b>
-                  {inspect.shared.items.map((item) => (
-                    <p key={item}>{item}</p>
+                  <b><InspectField editor={editor} path={['shared', 'label']} value={inspect.shared.label} label="tiêu đề thông báo" /></b>
+                  {inspect.shared.items.map((item, index) => (
+                    <p key={index}><InspectField editor={editor} path={['shared', 'items', index]} value={item} label={`dòng thông báo ${index + 1}`} /></p>
                   ))}
                 </aside>
               )}
@@ -145,15 +152,15 @@ export function PhoneInspectDialog({ inspect, onClose }) {
                       {index === 2 ? "TR" : "BH"}
                     </span>
                     <div>
-                      <h4>{contact.name}</h4>
-                      <p>{contact.detail}</p>
+                      <h4><InspectField editor={editor} path={['cards', cardIndex, 'contacts', index, 'name']} value={contact.name} label={`tên liên hệ ${index + 1}`} /></h4>
+                      <p><InspectField editor={editor} path={['cards', cardIndex, 'contacts', index, 'detail']} value={contact.detail} label={`thông tin liên hệ ${index + 1}`} /></p>
                     </div>
                   </li>
                 ))}
               </ul>
               <aside className="phone-contact-note">
                 <Info size={18} aria-hidden="true" />
-                <p>{card.note}</p>
+                <p>{field('note', 'ghi chú danh bạ')}</p>
               </aside>
             </div>
           )}
@@ -165,9 +172,9 @@ export function PhoneInspectDialog({ inspect, onClose }) {
               id={`phone-tab-${item.id}`}
               role="tab"
               aria-label={item.label}
-              aria-selected={active === item.id}
+              aria-selected={card.id === item.id}
               aria-controls={`phone-panel-${item.id}`}
-              tabIndex={active === item.id ? 0 : -1}
+              tabIndex={card.id === item.id ? 0 : -1}
               onClick={() => open(item.id)}
             >
               {item.contacts ? (
@@ -186,7 +193,7 @@ export function PhoneInspectDialog({ inspect, onClose }) {
               ? "Đã xem cả hai mục."
               : "Mở danh bạ để xem có thể hỏi ai nhé."}
           </p>
-          <button aria-label="Đóng" disabled={!done} onClick={onClose}>
+          <button aria-label="Đóng" disabled={(editing && !editor.readOnly) || !done} onClick={onClose}>
             Xong rồi →
           </button>
         </footer>
