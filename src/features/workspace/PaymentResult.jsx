@@ -28,7 +28,9 @@ export default function PaymentResult({ payment: initialPayment, onClose }) {
   const [error, setError] = useState("");
   const [checking, setChecking] = useState(false);
   const [cancelling, setCancelling] = useState(false);
-  const [confirmCancel, setConfirmCancel] = useState(false);
+  // "cancel" = nút Hủy giao dịch (đơn thành FAILED, vẫn ở lại màn hình);
+  // "close"  = bấm X/đóng khi đơn còn chờ → huỷ đơn rồi mới đóng, không để đơn PENDING treo lại.
+  const [confirm, setConfirm] = useState(null);
   const [copied, setCopied] = useState("");
   const [now, setNow] = useState(null);
   const [pollingPaused, setPollingPaused] = useState(false);
@@ -184,6 +186,50 @@ export default function PaymentResult({ payment: initialPayment, onClose }) {
     }
   };
 
+  const closeAndCancel = async () => {
+    setCancelling(true);
+    setError("");
+    try {
+      await workspaceApi.cancelPayment(
+        paymentRef.current.orderCode,
+        "Người dùng đóng màn hình thanh toán trên web",
+      );
+    } catch (cancelError) {
+      // 4005/4006: đơn đã mất hoặc không còn chờ (có thể vừa được thanh toán).
+      if ([4005, 4006].includes(cancelError.code)) {
+        try {
+          const latest = await workspaceApi.getPayment(
+            paymentRef.current.orderCode,
+          );
+          if (latest?.status === "PAID") {
+            const next = { ...paymentRef.current, ...latest };
+            paymentRef.current = next;
+            setPayment(next);
+            await auth.refresh();
+            await auth.ensureEntitlements({ force: true });
+            setConfirm(null);
+            setCancelling(false);
+            return;
+          }
+        } catch {
+          // Đơn không còn truy cập được: không còn gì để huỷ.
+        }
+      }
+      // Lỗi mạng/cổng thanh toán: vẫn cho đóng, đơn treo sẽ tự hết hạn phía máy chủ.
+    }
+    setCancelling(false);
+    onClose();
+  };
+
+  /** X/đóng: đơn còn chờ thì hỏi lại rồi huỷ trước khi đóng. */
+  const requestClose = () => {
+    if (["PAID", "FAILED"].includes(paymentRef.current.status)) {
+      onClose();
+      return;
+    }
+    setConfirm("close");
+  };
+
   if (payment.status === "PAID")
     return (
       <section
@@ -223,7 +269,11 @@ export default function PaymentResult({ payment: initialPayment, onClose }) {
           <span className="payment-eyebrow">THANH TOÁN FINTEEN</span>
           <h2 id="payment-title">Quét mã để thanh toán</h2>
         </div>
-        <button className="payment-close" onClick={onClose} aria-label="Đóng">
+        <button
+          className="payment-close"
+          onClick={requestClose}
+          aria-label="Đóng"
+        >
           <X />
         </button>
       </div>
@@ -283,14 +333,15 @@ export default function PaymentResult({ payment: initialPayment, onClose }) {
           {error}
         </p>
       )}
-      <div className="payment-waiting">
-        {!expired && !pollingPaused && <span className="payment-pulse" />}
-        <span>{expired
-          ? "Mã thanh toán đã hết hạn. Bạn có thể kiểm tra lại trạng thái hoặc tạo đơn mới."
-          : pollingPaused
-            ? "Đã tạm dừng tự động kiểm tra sau nhiều lần lỗi. Bấm Kiểm tra ngay để thử lại."
-            : "Đang chờ thanh toán"}</span>
-      </div>
+      {(expired || pollingPaused) && (
+        <div className="payment-waiting">
+          <span>
+            {expired
+              ? "Mã thanh toán đã hết hạn. Bạn có thể kiểm tra lại trạng thái hoặc tạo đơn mới."
+              : "Đã tạm dừng tự động kiểm tra sau nhiều lần lỗi. Bấm Kiểm tra ngay để thử lại."}
+          </span>
+        </div>
+      )}
       <div className="payment-actions">
         <button
           className="ws-btn"
@@ -302,21 +353,34 @@ export default function PaymentResult({ payment: initialPayment, onClose }) {
         </button>
         <button
           className="ws-btn danger"
-          onClick={() => setConfirmCancel(true)}
+          onClick={() => setConfirm("cancel")}
           disabled={checking || cancelling}
         >
           {cancelling ? "Đang hủy…" : "Hủy giao dịch"}
         </button>
       </div>
-      {confirmCancel && <ConfirmDialog
-        title="Hủy giao dịch này?"
-        description="Mã QR của giao dịch này sẽ không còn dùng để thanh toán. Bạn có thể tạo đơn mới sau khi hủy."
-        confirmLabel="Hủy giao dịch"
-        cancelLabel="Tiếp tục thanh toán"
-        busyLabel="Đang hủy…"
-        onClose={() => setConfirmCancel(false)}
-        onConfirm={cancel}
-      />}
+      {confirm === "cancel" && (
+        <ConfirmDialog
+          title="Hủy giao dịch này?"
+          description="Mã QR của giao dịch này sẽ không còn dùng để thanh toán. Bạn có thể tạo đơn mới sau khi hủy."
+          confirmLabel="Hủy giao dịch"
+          cancelLabel="Tiếp tục thanh toán"
+          busyLabel="Đang hủy…"
+          onClose={() => setConfirm(null)}
+          onConfirm={cancel}
+        />
+      )}
+      {confirm === "close" && (
+        <ConfirmDialog
+          title="Hủy đơn và đóng?"
+          description="Đơn đang chờ thanh toán sẽ được hủy. Bạn có chắc muốn rời màn hình này?"
+          confirmLabel="Hủy đơn và đóng"
+          cancelLabel="Ở lại"
+          busyLabel="Đang hủy…"
+          onClose={() => setConfirm(null)}
+          onConfirm={closeAndCancel}
+        />
+      )}
     </section>
   );
 }
