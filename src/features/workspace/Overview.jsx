@@ -325,7 +325,7 @@ export function Plans() {
         <div className="ws-row">
           <div>
             <h2>Lịch sử thanh toán</h2>
-            <p>Các giao dịch mua mới và gia hạn gói, mới nhất trước.</p>
+            <p>Các giao dịch mua gói và mua thêm lượt hồ sơ, mới nhất trước.</p>
           </div>
           <button
             className="ws-btn"

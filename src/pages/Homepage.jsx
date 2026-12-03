@@ -134,7 +134,7 @@ export default function Homepage() {
           <div className="home-shell home-hero__grid">
             <div className="home-hero__copy">
               <h1>Học cách quản lý tiền qua những lựa chọn thật.</h1>
-              <p>FinTeen là game tài chính dành cho tuổi teen. Trẻ trải nghiệm 8 chương tương tác; phụ huynh và giáo viên theo dõi tiến bộ trong cùng một hệ thống.</p>
+              <p>FinTeen là game tài chính dành cho người học từ 8–18 tuổi. Trẻ trải nghiệm 8 chương tương tác; phụ huynh và giáo viên theo dõi tiến bộ trong cùng một hệ thống.</p>
               <div className="home-action-row">
                 <button className="home-solid-button" onClick={() => navigate("/register")}>Bắt đầu <ArrowRight /></button>
                 <button className="home-outline-button" onClick={() => setDemoOpen(true)}><Play /> Thử một bài học</button>
