@@ -119,7 +119,7 @@ export function CareerMatchMiniGame({ game, onComplete, className }) {
           <span className="c2-eyebrow">
             <BriefcaseBusiness size={16} /> TUẦN NGHỀ NGHIỆP
           </span>
-          <h2>{game.title}</h2>
+          <h2 data-studio-game-field="title">{game.title}</h2>
           <p>{game.instruction}</p>
         </div>
       </header>

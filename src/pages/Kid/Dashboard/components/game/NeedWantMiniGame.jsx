@@ -148,7 +148,7 @@ export function NeedWantMiniGame({
           <span className="nw-eyebrow">
             <Sparkles size={15} /> THỬ THÁCH NHỎ
           </span>
-          <h2>{t.heading ?? "Cần hay Muốn?"}</h2>
+          <h2 data-studio-game-field="texts.heading">{t.heading ?? "Cần hay Muốn?"}</h2>
           <p>{t.intro ?? "Cùng chọn đồ vào đúng giỏ nhé!"}</p>
         </div>
         <div className="nw-progress">

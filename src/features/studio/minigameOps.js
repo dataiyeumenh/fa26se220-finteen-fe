@@ -179,7 +179,7 @@ export function settingFields(game) {
       if (SKIP.test(key)) return;
       const label = `${context.item ? `${context.item} · ` : ""}${wordFor(key)}`;
       if (typeof value === "number") numbers.push({ path, label, value });
-      else if (isImageValue(value)) images.push({ path, label, value });
+      else if (typeof value === 'string' && (isImageValue(value) || /^(image|src|picture|popupImage|characterSprite|[A-Za-z]+Image)$/.test(key))) images.push({ path, label, value });
     },
     {},
   );

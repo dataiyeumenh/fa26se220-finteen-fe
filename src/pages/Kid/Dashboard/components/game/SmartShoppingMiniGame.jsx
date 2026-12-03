@@ -287,7 +287,7 @@ export function SmartShoppingMiniGame({
           <span className="c2-eyebrow">
             <Search size={16} /> {config.eyebrow}
           </span>
-          <h2>{config.heading}</h2>
+          <h2 data-studio-game-field="config.heading">{config.heading}</h2>
           <p>{config.tagline}</p>
         </div>
         <span className="mission-attempt">
