@@ -136,7 +136,7 @@ export default function KnowledgeFramework() {
         <section className="knowledge-facts" aria-label="Thông tin tổng quan">
           <div className="knowledge-shell knowledge-facts__grid">
             <article><Gamepad2 /><div><h2>8 chương tương tác</h2><p>Từ khoản tiền đầu tiên đến kế hoạch tuổi 18.</p></div></article>
-            <article><CalendarDays /><div><h2>Dành cho tuổi 14–18</h2><p>Nội dung gắn với nhu cầu thật của lứa tuổi.</p></div></article>
+            <article><CalendarDays /><div><h2>Dành cho tuổi 8–18</h2><p>Nội dung gắn với nhu cầu thật của lứa tuổi.</p></div></article>
             <article><MousePointer2 /><div><h2>Học qua lựa chọn</h2><p>Trẻ thử quyết định và thấy ngay hệ quả tài chính.</p></div></article>
           </div>
         </section>
