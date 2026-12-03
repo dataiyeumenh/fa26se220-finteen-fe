@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { adminDashboardApi as auth } from "../api/adminDashboardApi";
 import { adminRoleLabel } from "../adminLabels";
 import { auth as authSession } from "@/api/auth.api";
@@ -282,6 +282,7 @@ export function useAdminEntitlement() {
   const [account, setAccount] = useState(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(null);
+  const dismissNotice = useCallback(() => setNotice(null), []);
   const chooseAccount = (value) => {
     setAccount(value);
     setNotice(null);
@@ -340,5 +341,13 @@ export function useAdminEntitlement() {
       setBusy(false);
     }
   };
-  return { account, busy, notice, chooseAccount, grant, grantPack };
+  return {
+    account,
+    busy,
+    notice,
+    chooseAccount,
+    grant,
+    grantPack,
+    dismissNotice,
+  };
 }

@@ -47,7 +47,7 @@ export const createAdminDashboardApi = (client) => ({
         reason: reason.trim(),
       },
     }),
-  listAdminTransactions: ({ status = "", q = "", from = "", to = "", refunded = "", page = 0, size = 20 } = {}) => {
+  listAdminTransactions: ({ status = "", q = "", from = "", to = "", page = 0, size = 20 } = {}) => {
     const query = new URLSearchParams({
       page: String(Math.max(0, Number(page) || 0)),
       size: String(Math.min(100, Math.max(1, Number(size) || 20))),
@@ -56,7 +56,6 @@ export const createAdminDashboardApi = (client) => ({
     if (q.trim()) query.set("q", q.trim());
     if (from) query.set("from", from);
     if (to) query.set("to", to);
-    if (refunded !== "") query.set("refunded", String(refunded));
     return client.accountRequest(`/api/admin/transactions?${query}`);
   },
   getAdminTransaction: (orderCode) =>
@@ -67,14 +66,6 @@ export const createAdminDashboardApi = (client) => ({
     if (to) query.set("to", to);
     return client.accountRequest(`/api/admin/transactions/stats?${query}`);
   },
-  refundAdminTransaction: ({ orderCode, amount = null, reason }) =>
-    client.accountRequest(`/api/admin/transactions/${encodeURIComponent(orderCode)}/refund`, {
-      method: "POST",
-      body: {
-        ...(amount == null ? {} : { amount }),
-        reason: reason.trim(),
-      },
-    }),
   listAdminAccounts: ({ q = "", role = "", plan = "", page = 0, size = 20 } = {}) => {
     const query = new URLSearchParams({
       page: String(Math.max(0, Number(page) || 0)),

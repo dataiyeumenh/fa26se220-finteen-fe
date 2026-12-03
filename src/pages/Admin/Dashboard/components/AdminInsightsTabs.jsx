@@ -7,11 +7,11 @@ import {
   Eye,
   ReceiptText,
   RefreshCw,
-  RotateCcw,
   Search,
   X,
 } from "lucide-react";
 import { adminDashboardApi as api } from "../api/adminDashboardApi";
+import AdminToast from "./AdminToast";
 import {
   adminRoleLabel,
   entitlementSourceLabel,
@@ -49,7 +49,7 @@ function TransactionSummary({ stats, loading, from, to, error, onRetry }) {
   const formatDay = (value) => value.split("-").reverse().join("/");
   const range = from && to ? `${formatDay(from)} → ${formatDay(to)}` : from ? `Từ ${formatDay(from)}` : to ? `Đến ${formatDay(to)}` : "Toàn thời gian";
   const cards = [
-    { label: "Doanh thu đã thanh toán", value: money(stats?.paidAmount), note: "Tiền đã thu · Chưa trừ hoàn tiền", Icon: BadgeDollarSign, tone: "green" },
+    { label: "Doanh thu đã thanh toán", value: money(stats?.paidAmount), note: "Tổng tiền đã thu", Icon: BadgeDollarSign, tone: "green" },
     { label: "Tổng giao dịch", value: total, note: range, Icon: ReceiptText, tone: "blue" },
     { label: "Đã thanh toán", value: paid, note: `${rate}% tổng giao dịch`, Icon: CheckCircle2, tone: "purple" },
     { label: "Chờ thanh toán", value: Number(count.PENDING || 0), note: "Đang chờ khách thanh toán", Icon: Clock3, tone: "amber" },
@@ -77,8 +77,8 @@ const pageShape = (value, fallbackPage = 0, fallbackSize = 20) => Array.isArray(
 const messageOf = (error, fallback) => error?.message || fallback;
 
 function Notice({ error, children }) {
-  if (!error && !children) return null;
-  return <div className={`admin-notice ${error ? "error" : "success"}`} role={error ? "alert" : "status"}>{error || children}</div>;
+  const message = error || children;
+  return message ? <AdminToast key={String(message)} message={message} type={error ? "error" : "success"}/> : null;
 }
 
 function Pager({ page }) {
@@ -94,7 +94,7 @@ function Pager({ page }) {
 
 export { default as AdminOverviewTab } from "./AdminOverview";
 
-function TransactionDetail({ detail, busy, onClose, onRefund }) {
+function TransactionDetail({ detail, onClose }) {
   if (!detail) return null;
   const fields = [
     ["Mã đơn", detail.orderCode], ["Tài khoản", detail.email], ["Gói", planLabel(detail.kind)],
@@ -102,20 +102,9 @@ function TransactionDetail({ detail, busy, onClose, onRefund }) {
     ["Số tiền", money(detail.amount)], ["Trạng thái", transactionStatusLabel(detail.status)], ["Tạo lúc", dateTime(detail.createdAt)],
     ["Thanh toán", dateTime(detail.paidAt)], ["Hết hạn", dateTime(detail.expiresAt)], ["Mã giao dịch", detail.bankReference || "—"],
     ["Mã cổng", detail.gatewayRef || "—"],
-    ["Nội dung chuyển khoản", detail.transferNote || "—"], ["Ghi chú", detail.note || "—"], ["Hoàn tiền", detail.refundedAt ? `${money(detail.refundAmount)} · ${dateTime(detail.refundedAt)}` : "Chưa hoàn"],
+    ["Nội dung chuyển khoản", detail.transferNote || "—"], ["Ghi chú", detail.note || "—"],
   ];
-  return <div className="admin-role-modal" role="dialog" aria-modal="true"><div className="admin-role-modal-panel admin-detail-panel"><div className="admin-role-modal-heading"><div><span>CHI TIẾT GIAO DỊCH</span><h2>Đơn #{detail.orderCode}</h2></div><button aria-label="Đóng" onClick={onClose}><X/></button></div><div className="admin-role-modal-body"><div className="admin-detail-grid">{fields.map(([label, value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>{detail.refundedAt && <div className="admin-notice"><b>Lý do hoàn:</b> {detail.refundReason}<br/><small>Ghi nhận bởi {detail.refundedByEmail || "—"}</small></div>}<div className="admin-modal-actions">{detail.status === "PAID" && !detail.refundedAt && <button className="admin-danger" disabled={busy} onClick={onRefund}><RotateCcw size={16}/> Hoàn tiền</button>}<button className="admin-secondary" onClick={onClose}>Đóng</button></div></div></div></div>;
-}
-
-function RefundDialog({ transaction, busy, error, onCancel, onSubmit }) {
-  const [amount, setAmount] = useState("");
-  const [reason, setReason] = useState("");
-  if (!transaction) return null;
-  const submit = (event) => {
-    event.preventDefault();
-    onSubmit({ amount: amount === "" ? null : Number(amount), reason });
-  };
-  return <div className="admin-confirm" role="alertdialog" aria-modal="true"><form className="admin-card admin-refund-form" onSubmit={submit}><span>XÁC NHẬN HOÀN TIỀN</span><h2>Hoàn đơn #{transaction.orderCode}</h2><p>Tiền được chuyển trả ngoài ứng dụng. Thao tác này chỉ ghi nhận kết quả trong hệ thống.</p><div className="admin-notice error"><b>Hoàn tiền sẽ thu hồi gói của đơn này, kể cả khi hoàn một phần.</b></div><label>Số tiền hoàn<input type="number" min="1" max={transaction.amount} value={amount} onChange={(event) => setAmount(event.target.value)} placeholder={`Để trống để hoàn đủ ${money(transaction.amount)}`}/></label><label>Lý do<textarea required maxLength="255" value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Nhập lý do hoàn tiền…"/><small>{reason.length}/255 ký tự</small></label><Notice error={error}/><div><button type="button" className="admin-secondary" disabled={busy} onClick={onCancel}>Hủy</button><button className="admin-danger" disabled={busy || !reason.trim()}>{busy ? "Đang ghi nhận…" : "Xác nhận hoàn"}</button></div></form></div>;
+  return <div className="admin-role-modal" role="dialog" aria-modal="true"><div className="admin-role-modal-panel admin-detail-panel"><div className="admin-role-modal-heading"><div><span>CHI TIẾT GIAO DỊCH</span><h2>Đơn #{detail.orderCode}</h2></div><button aria-label="Đóng" onClick={onClose}><X/></button></div><div className="admin-role-modal-body"><div className="admin-detail-grid">{fields.map(([label, value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div><div className="admin-modal-actions"><button className="admin-secondary" onClick={onClose}>Đóng</button></div></div></div></div>;
 }
 
 export function AdminTransactionsTab({ initialQuery = "" }) {
@@ -129,11 +118,9 @@ export function AdminTransactionsTab({ initialQuery = "" }) {
   const [page, setPage] = useState(pageShape([], 0, 20));
   const [stats, setStats] = useState(null);
   const [detail, setDetail] = useState(null);
-  const [refundTarget, setRefundTarget] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
   const load = () => setRefreshVersion((value) => value + 1);
   useEffect(() => {
     if (filters.q.trim() === applied.q) return;
@@ -172,24 +159,6 @@ export function AdminTransactionsTab({ initialQuery = "" }) {
     catch (loadError) { setError(messageOf(loadError, "Không tải được chi tiết giao dịch.")); }
     finally { setBusy(false); }
   };
-  const refund = async ({ amount, reason }) => {
-    setBusy(true); setError(""); setNotice("");
-    try {
-      const updated = await api.refundAdminTransaction({ orderCode: refundTarget.orderCode, amount, reason });
-      setDetail((current) => ({ ...current, ...updated, packs: updated.packs ?? current?.packs })); setRefundTarget(null); setNotice(`Đã ghi nhận hoàn tiền cho đơn #${updated.orderCode}.`);
-      setPage((current) => ({ ...current, items: current.items.map((row) => row.orderCode === updated.orderCode ? { ...row, ...updated } : row) }));
-      await load();
-    } catch (refundError) {
-      const conflict = refundError?.status === 409 || refundError?.code === 4008;
-      const unavailable = refundError?.status === 404;
-      setError(unavailable
-        ? "Chức năng hoàn tiền chưa mở"
-        : conflict
-          ? "Đơn đã được hoàn hoặc không còn đủ điều kiện hoàn. Dữ liệu đang được tải lại."
-          : messageOf(refundError, "Không ghi nhận được hoàn tiền."));
-      if (conflict) { setRefundTarget(null); await openDetail(refundTarget); await load(); }
-    } finally { setBusy(false); }
-  };
   const changeFilter = (key, value) => {
     setFilters((current) => ({ ...current, [key]: value }));
     setApplied((current) => ({ ...current, [key]: value }));
@@ -212,7 +181,7 @@ export function AdminTransactionsTab({ initialQuery = "" }) {
     setFilters(next); setApplied(next); setPeriod("all"); setPageIndex(0);
   };
   return <div className="admin-transactions-page">
-    <header className="admin-heading"><div><span>THANH TOÁN</span><h1>Giao dịch và hoàn tiền</h1><p>Tìm kiếm, đối soát số liệu, xem chi tiết và ghi nhận hoàn tiền.</p></div><button className="admin-secondary" disabled={loading} onClick={() => void load()}><RefreshCw size={17}/> Làm mới</button></header>
+    <header className="admin-heading"><div><span>THANH TOÁN</span><h1>Giao dịch</h1><p>Tìm kiếm, đối soát số liệu và xem chi tiết giao dịch.</p></div><button className="admin-secondary" disabled={loading} onClick={() => void load()}><RefreshCw size={17}/> Làm mới</button></header>
     <TransactionSummary stats={stats} loading={statsLoading} from={applied.from} to={applied.to} error={statsError} onRetry={load}/>
     <div className="admin-filter admin-transaction-filter" role="search" aria-label="Lọc giao dịch">
       <label className="admin-transaction-search">Tìm giao dịch<div className="admin-account-search-field"><Search size={17} aria-hidden="true"/><input type="search" value={filters.q} onChange={(event) => setFilters((current) => ({ ...current, q: event.target.value }))} placeholder="Mã đơn hàng hoặc email khách hàng"/></div></label>
@@ -221,18 +190,17 @@ export function AdminTransactionsTab({ initialQuery = "" }) {
       <button type="button" className="admin-secondary admin-clear-filters" onClick={clearFilters}><X size={15}/>Xóa bộ lọc</button>
     </div>
     <div className="admin-transaction-results" role="status"><span>{loading ? "Đang tải giao dịch…" : `${page.totalElements} giao dịch phù hợp`}</span><span>Tìm theo mã đơn, email, trạng thái và thời gian</span></div>
-    <Notice error={error}>{notice}</Notice>
-    <section className="admin-card admin-table-card">{loading ? <div className="admin-loading">Đang tải giao dịch…</div> : page.items.length ? <div className="admin-table-wrap"><table><thead><tr><th>Đơn hàng</th><th>Khách hàng</th><th>Gói</th><th>Mã giao dịch</th><th>Số tiền</th><th>Trạng thái</th><th>Thời gian</th><th></th></tr></thead><tbody>{page.items.map((row) => <tr key={row.orderCode} className={row.needsReview ? "needs-review" : ""}><td><strong>#{row.orderCode}</strong><small>{row.purpose === "ADDON" ? "Mua thêm slot" : "Mua gói"}</small></td><td>{row.email}<small>{row.accountId}</small></td><td><span className={`admin-chip ${planClassName(row.kind)}`}>{planLabel(row.kind)}</span><small>{row.purpose === "ADDON" ? `${row.packs ?? "—"} pack slot` : "Quyền sử dụng vĩnh viễn"}</small></td><td>{row.bankReference || "—"}</td><td><strong>{money(row.amount)}</strong>{row.refundedAt && <small className="admin-refunded">Đã hoàn {money(row.refundAmount)}</small>}</td><td><span className={`admin-status ${String(row.status).toLowerCase()}`}>{transactionStatusLabel(row.status)}</span></td><td>{dateTime(row.createdAt)}<small>{row.paidAt ? `Trả: ${dateTime(row.paidAt)}` : "Chưa thanh toán"}</small></td><td><button className="admin-secondary compact" disabled={busy} onClick={() => void openDetail(row)}><Eye size={15}/> Chi tiết</button></td></tr>)}</tbody></table></div> : <div className="admin-empty">Không có giao dịch phù hợp.</div>}</section>
+    <Notice error={error}/>
+    <section className="admin-card admin-table-card">{loading ? <div className="admin-loading">Đang tải giao dịch…</div> : page.items.length ? <div className="admin-table-wrap"><table><thead><tr><th>Đơn hàng</th><th>Khách hàng</th><th>Gói</th><th>Mã giao dịch</th><th>Số tiền</th><th>Trạng thái</th><th>Thời gian</th><th></th></tr></thead><tbody>{page.items.map((row) => <tr key={row.orderCode} className={row.needsReview ? "needs-review" : ""}><td><strong>#{row.orderCode}</strong><small>{row.purpose === "ADDON" ? "Mua thêm slot" : "Mua gói"}</small></td><td>{row.email}<small>{row.accountId}</small></td><td><span className={`admin-chip ${planClassName(row.kind)}`}>{planLabel(row.kind)}</span><small>{row.purpose === "ADDON" ? `${row.packs ?? "—"} pack slot` : "Quyền sử dụng vĩnh viễn"}</small></td><td>{row.bankReference || "—"}</td><td><strong>{money(row.amount)}</strong></td><td><span className={`admin-status ${String(row.status).toLowerCase()}`}>{transactionStatusLabel(row.status)}</span></td><td>{dateTime(row.createdAt)}<small>{row.paidAt ? `Trả: ${dateTime(row.paidAt)}` : "Chưa thanh toán"}</small></td><td><button className="admin-secondary compact" disabled={busy} onClick={() => void openDetail(row)}><Eye size={15}/> Chi tiết</button></td></tr>)}</tbody></table></div> : <div className="admin-empty">Không có giao dịch phù hợp.</div>}</section>
     <Pager page={{ index: pageIndex, totalPages: page.totalPages, totalElements: page.totalElements, loading, onChange: setPageIndex }}/>
-    <TransactionDetail detail={detail} busy={busy} onClose={() => setDetail(null)} onRefund={() => { setRefundTarget(detail); setError(""); }}/>
-    <RefundDialog transaction={refundTarget} busy={busy} error={error} onCancel={() => { setRefundTarget(null); setError(""); }} onSubmit={(value) => void refund(value)}/>
+    <TransactionDetail detail={detail} onClose={() => setDetail(null)}/>
   </div>;
 }
 
 function AccountDetail({ detail, onClose, onShowTransactions }) {
   if (!detail) return null;
   const account = detail.account || {};
-  return <div className="admin-role-modal" role="dialog" aria-modal="true"><div className="admin-role-modal-panel admin-detail-panel" key={account.id}><div className="admin-role-modal-heading"><div><span>CHI TIẾT TÀI KHOẢN</span><h2>{account.displayName || account.email}</h2></div><button aria-label="Đóng" onClick={onClose}><X/></button></div><div className="admin-role-modal-body"><div className="admin-detail-grid"><div><span>Email</span><strong>{account.email}</strong></div><div><span>Ngày tạo</span><strong>{dateTime(account.createdAt)}</strong></div><div><span>Xác minh email</span><strong>{dateTime(account.emailVerifiedAt)}</strong></div><div><span>Đăng nhập gần nhất</span><strong>{dateTime(account.lastLoginAt)}</strong></div><div><span>Nhà cung cấp</span><strong>{(account.providers || []).map(providerLabel).join(", ") || "—"}</strong></div><div><span>Khóa đến</span><strong>{dateTime(account.lockedUntil)}</strong></div></div><section className="admin-detail-section"><h3>Vai trò nội bộ</h3><div className="admin-chip-list">{detail.roles?.length ? detail.roles.map((role) => <span className="admin-chip purple" key={role}>{adminRoleLabel(role)}</span>) : <em>Không có vai trò nội bộ</em>}</div></section><section className="admin-detail-section"><h3>Gói và quyền lợi</h3>{detail.entitlements?.length ? detail.entitlements.map((item, index) => <article className="admin-entitlement" key={`${item.kind}-${item.createdAt}-${index}`}><div><strong>{planLabel(item.kind)}</strong><span className={`admin-status ${item.active ? "paid" : "failed"}`}>{item.active ? "Còn hạn" : "Hết hạn"}</span></div><small>{item.startsOn} → {item.expiresOn === "9999-12-31" ? "Vĩnh viễn" : item.expiresOn} · {entitlementSourceLabel(item.source)}{item.orderCode ? ` · Đơn #${item.orderCode}` : ""}</small>{item.reason && <p>{item.reason}</p>}</article>) : <div className="admin-empty compact">Chưa có gói.</div>}</section><section className="admin-detail-section"><div className="admin-section-inline"><h3>20 giao dịch mới nhất</h3><button className="admin-secondary compact" onClick={() => onShowTransactions(account.email)}>Xem tất cả</button></div>{detail.transactions?.length ? <div className="admin-table-wrap admin-detail-table"><table><thead><tr><th>Đơn</th><th>Gói</th><th>Số tiền</th><th>Trạng thái</th><th>Ngày tạo</th></tr></thead><tbody>{detail.transactions.map((row) => <tr key={row.orderCode}><td><strong>#{row.orderCode}</strong></td><td>{planLabel(row.kind)}</td><td>{money(row.amount)}</td><td><span className={`admin-status ${row.refundedAt || row.status === "FAILED" ? "failed" : row.status === "PAID" ? "paid" : "pending"}`}>{row.refundedAt ? "Đã hoàn" : transactionStatusLabel(row.status)}</span></td><td>{dateTime(row.createdAt)}</td></tr>)}</tbody></table></div> : <div className="admin-empty compact">Chưa có giao dịch.</div>}</section><section className="admin-detail-section"><h3>Người học</h3><div className="admin-slot-grid">{["ACTIVE", "ARCHIVED", "WIPED"].map((key) => <div key={key}><span>{learnerStatusLabel(key)}</span><strong>{detail.slots?.[key] || 0}</strong></div>)}</div></section></div></div></div>;
+  return <div className="admin-role-modal" role="dialog" aria-modal="true"><div className="admin-role-modal-panel admin-detail-panel" key={account.id}><div className="admin-role-modal-heading"><div><span>CHI TIẾT TÀI KHOẢN</span><h2>{account.displayName || account.email}</h2></div><button aria-label="Đóng" onClick={onClose}><X/></button></div><div className="admin-role-modal-body"><div className="admin-detail-grid"><div><span>Email</span><strong>{account.email}</strong></div><div><span>Ngày tạo</span><strong>{dateTime(account.createdAt)}</strong></div><div><span>Xác minh email</span><strong>{dateTime(account.emailVerifiedAt)}</strong></div><div><span>Đăng nhập gần nhất</span><strong>{dateTime(account.lastLoginAt)}</strong></div><div><span>Nhà cung cấp</span><strong>{(account.providers || []).map(providerLabel).join(", ") || "—"}</strong></div><div><span>Khóa đến</span><strong>{dateTime(account.lockedUntil)}</strong></div></div><section className="admin-detail-section"><h3>Vai trò nội bộ</h3><div className="admin-chip-list">{detail.roles?.length ? detail.roles.map((role) => <span className="admin-chip purple" key={role}>{adminRoleLabel(role)}</span>) : <em>Không có vai trò nội bộ</em>}</div></section><section className="admin-detail-section"><h3>Gói và quyền lợi</h3>{detail.entitlements?.length ? detail.entitlements.map((item, index) => <article className="admin-entitlement" key={`${item.kind}-${item.createdAt}-${index}`}><div><strong>{planLabel(item.kind)}</strong><span className={`admin-status ${item.active ? "paid" : "failed"}`}>{item.active ? "Còn hạn" : "Hết hạn"}</span></div><small>{item.startsOn} → {item.expiresOn === "9999-12-31" ? "Vĩnh viễn" : item.expiresOn} · {entitlementSourceLabel(item.source)}{item.orderCode ? ` · Đơn #${item.orderCode}` : ""}</small>{item.reason && <p>{item.reason}</p>}</article>) : <div className="admin-empty compact">Chưa có gói.</div>}</section><section className="admin-detail-section"><div className="admin-section-inline"><h3>20 giao dịch mới nhất</h3><button className="admin-secondary compact" onClick={() => onShowTransactions(account.email)}>Xem tất cả</button></div>{detail.transactions?.length ? <div className="admin-table-wrap admin-detail-table"><table><thead><tr><th>Đơn</th><th>Gói</th><th>Số tiền</th><th>Trạng thái</th><th>Ngày tạo</th></tr></thead><tbody>{detail.transactions.map((row) => <tr key={row.orderCode}><td><strong>#{row.orderCode}</strong></td><td>{planLabel(row.kind)}</td><td>{money(row.amount)}</td><td><span className={`admin-status ${row.status === "FAILED" ? "failed" : row.status === "PAID" ? "paid" : "pending"}`}>{transactionStatusLabel(row.status)}</span></td><td>{dateTime(row.createdAt)}</td></tr>)}</tbody></table></div> : <div className="admin-empty compact">Chưa có giao dịch.</div>}</section><section className="admin-detail-section"><h3>Người học</h3><div className="admin-slot-grid">{["ACTIVE", "ARCHIVED", "WIPED"].map((key) => <div key={key}><span>{learnerStatusLabel(key)}</span><strong>{detail.slots?.[key] || 0}</strong></div>)}</div></section></div></div></div>;
 }
 
 export function AdminAccountsTab({ onShowTransactions }) {

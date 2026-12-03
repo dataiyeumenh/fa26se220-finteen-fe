@@ -23,6 +23,12 @@ export default function AccountSettings({ actor }) {
   const displayName = actor?.displayName || actor?.name || "Tài khoản FinTeen";
   const plans = Array.isArray(actor?.plans) ? actor.plans.map(plan => String(plan).toLowerCase()) : [];
   const activePlan = plans.includes(role) ? planNames[role] : "Chưa có gói hoạt động";
+  const providers = Array.isArray(actor?.providers)
+    ? actor.providers.map(provider => String(provider).toUpperCase())
+    : [];
+  const hasGoogle = providers.includes("GOOGLE");
+  const hasPassword = providers.some(provider => ["PASSWORD", "LOCAL", "EMAIL"].includes(provider));
+  const googleOnly = hasGoogle && !hasPassword;
 
   useEffect(() => {
     if (!message && !error) return undefined;
@@ -42,6 +48,7 @@ export default function AccountSettings({ actor }) {
 
   async function change(event) {
     event.preventDefault();
+    if (googleOnly) return;
     const form = event.currentTarget;
     const data = new FormData(form);
     setMessage(""); setError(""); setBusyAction("password");
@@ -54,6 +61,7 @@ export default function AccountSettings({ actor }) {
   }
 
   async function link() {
+    if (hasGoogle) return;
     setBusyAction("google"); setMessage(""); setError("");
     try {
       await auth.linkGoogle(await googleIdToken());
@@ -85,15 +93,16 @@ export default function AccountSettings({ actor }) {
           <button className="ws-btn primary" disabled={Boolean(busyAction)}>{busyAction === "profile" ? "Đang lưu…" : "Lưu thay đổi"}</button>
         </form>
         <div className="account-linked-login"><div className="account-section-title"><h3>Đăng nhập liên kết</h3><p>Dùng một tài khoản quen thuộc để đăng nhập nhanh hơn.</p></div>
-          <div className="account-google-row"><span className="account-google-mark" aria-hidden="true">G</span><div><strong>Google</strong><small>Email Google có thể khác email FinTeen.</small></div><button className="ws-btn" disabled={Boolean(busyAction) || !googleReady} onClick={link}>{busyAction === "google" ? "Đang liên kết…" : "Liên kết Google"}</button></div>
-          {!googleReady && <p className="account-firebase-note">Đang chờ cấu hình Firebase để bật liên kết Google.</p>}
+          <div className={`account-google-row ${hasGoogle ? "is-linked" : ""}`}><span className="account-google-mark" aria-hidden="true">G</span><div><strong>Google</strong><small>{hasGoogle ? "Tài khoản Google đã được liên kết." : "Email Google có thể khác email FinTeen."}</small></div><button className="ws-btn" disabled={Boolean(busyAction) || !googleReady || hasGoogle} onClick={link}>{busyAction === "google" ? "Đang liên kết…" : hasGoogle ? "Đã liên kết Google" : "Liên kết Google"}</button></div>
+          {!googleReady && !hasGoogle && <p className="account-firebase-note">Đang chờ cấu hình Firebase để bật liên kết Google.</p>}
         </div>
       </section>
 
       <section className="account-panel account-security-panel">
         <div className="account-panel-heading"><span><LockKeyhole size={19} /></span><div><h2>Bảo mật</h2><p>Cập nhật mật khẩu và phương thức đăng nhập.</p></div></div>
         {(message || error) && <div className={`account-feedback ${error ? "error" : "success"}`} role={error ? "alert" : "status"}>{error ? <AlertCircle size={19} /> : <CheckCircle2 size={19} />}<span>{error || message}</span></div>}
-        <form className="account-password-form" onSubmit={change}><fieldset disabled={Boolean(busyAction)}>
+        {googleOnly && <div className="account-google-security-note" role="status"><ShieldCheck size={19}/><div><strong>Đăng nhập được quản lý bởi Google</strong><p>Tài khoản này không có mật khẩu FinTeen. Bạn có thể quản lý mật khẩu trong tài khoản Google.</p></div></div>}
+        <form className={`account-password-form ${googleOnly ? "is-locked" : ""}`} onSubmit={change}><fieldset disabled={Boolean(busyAction) || googleOnly}>
           <PasswordField label="Mật khẩu hiện tại" name="oldPassword" autoComplete="current-password" />
           <div className="account-new-passwords"><PasswordField label="Mật khẩu mới" name="newPassword" autoComplete="new-password" /><PasswordField label="Xác nhận mật khẩu mới" name="confirm" autoComplete="new-password" /></div>
           <div className="account-password-requirements"><ShieldCheck size={19} /><div><strong>Yêu cầu mật khẩu</strong><p>Tối thiểu 8 ký tự. Nên kết hợp chữ hoa, chữ thường, số và ký tự đặc biệt.</p></div></div>

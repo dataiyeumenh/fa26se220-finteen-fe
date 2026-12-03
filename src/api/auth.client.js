@@ -601,11 +601,14 @@ export function createAuthClient({
       persistContext(context);
       publish({ actor: { ...state.actor, role: context, plan: context } });
     },
-    linkGoogle: (idToken) =>
-      request("/api/auth/link/google", {
+    async linkGoogle(idToken) {
+      const result = await request("/api/auth/link/google", {
         authenticated: true,
         body: { provider: "GOOGLE", idToken },
-      }),
+      });
+      await refresh();
+      return result;
+    },
     async updateProfile(displayName) {
       const account = await request("/api/auth/me", {
         authenticated: true,

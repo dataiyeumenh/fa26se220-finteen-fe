@@ -1,8 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { BookOpen, CreditCard, RefreshCw, WalletCards } from "lucide-react";
+import { BookOpen, Boxes, Check, PackageCheck, RefreshCw, WalletCards } from "lucide-react";
 import { useWorkspace } from "./useWorkspace";
-import { PLANS } from "./model";
 import { Heading, Empty } from "./ui";
 import AccountSettings from "../auth/AccountSettings";
 import { auth } from "../../api/auth.api";
@@ -100,7 +99,6 @@ export function Plans() {
   const [buying, setBuying] = useState("");
   const [addonPacks, setAddonPacks] = useState({});
   const [payment, setPayment] = useState(null);
-  const [resumingPayment, setResumingPayment] = useState("");
   const [payments, setPayments] = useState([]);
   const [paymentPage, setPaymentPage] = useState(0);
   const [paymentsLoading, setPaymentsLoading] = useState(true);
@@ -110,6 +108,9 @@ export function Plans() {
   // versa), while ownership/add-on controls are decided per package below.
   const visiblePlans = plans;
   const visibleOwnedPlans = actor.plans;
+  const ownedPlanRows = visiblePlans.filter((plan) => actor.plans.includes(String(plan.kind).toLowerCase()));
+  const availablePlanRows = visiblePlans.filter((plan) => !actor.plans.includes(String(plan.kind).toLowerCase()));
+  const addonPlans = ownedPlanRows.filter((plan) => plan.addonPrice != null);
   const visibleQuotas = quotas.filter((quota) => quotaBelongsToRole(quota, actor.role));
   const load = async () => {
     setLoading(true);
@@ -154,31 +155,14 @@ export function Plans() {
     let saved = null;
     try { saved = JSON.parse(sessionStorage.getItem(paymentStorageKey) || "null"); } catch { /* Ignore invalid saved checkout data. */ }
     if (saved?.orderCode) {
-      setResumingPayment(String(saved.orderCode));
       workspaceApi.getPayment(saved.orderCode)
         .then((latest) => {
           if (latest?.status === "PENDING" && latest.qrCode) setPayment(latest);
           else sessionStorage.removeItem(paymentStorageKey);
         })
-        .catch(() => sessionStorage.removeItem(paymentStorageKey))
-        .finally(() => setResumingPayment(""));
+        .catch(() => sessionStorage.removeItem(paymentStorageKey));
     }
   }, [paymentStorageKey]);
-  const resumePayment = async (row) => {
-    setResumingPayment(String(row.orderCode));
-    setError("");
-    try {
-      const latest = await workspaceApi.getPayment(row.orderCode);
-      await loadPayments();
-      if (latest?.status !== "PENDING" || !latest.qrCode) return;
-      setPayment(latest);
-      try { sessionStorage.setItem(paymentStorageKey, JSON.stringify(latest)); } catch { /* Checkout remains available in memory. */ }
-    } catch (resumeError) {
-      setError(resumeError.message);
-    } finally {
-      setResumingPayment("");
-    }
-  };
   const buy = async (kind, addon = false, packs = 1) => {
     const normalizedPacks = Math.max(1, Math.floor(Number(packs) || 1));
     setBuying(kind);
@@ -198,8 +182,8 @@ export function Plans() {
   return (
     <>
       <Heading
-        title="Gói học tập"
-        description="Chọn gói phù hợp để đồng hành cùng trẻ trên hành trình tài chính."
+        title="Gói và sức chứa"
+        description="Mua gói nền tảng một lần để mở quyền sử dụng. Khi cần thêm người học, mua pack để tăng số slot."
       >
         <button
           className="ws-btn"
@@ -212,17 +196,25 @@ export function Plans() {
           <RefreshCw size={16} /> Làm mới
         </button>
       </Heading>
-      <section className="ws-card ws-current-plan">
-        <div>
-          <strong>Gói đang có</strong>
-          <p>
-            {visibleOwnedPlans.map((p) => PLANS[p].name).join(" + ") ||
-              "Tài khoản của bạn hiện chưa có gói học tập."}
-          </p>
+      <section className="ws-package-section ws-owned-package-section" aria-labelledby="owned-package-title">
+        <div className="ws-package-section-heading">
+          <span className="ws-package-section-icon"><PackageCheck /></span>
+          <div><span>Tài khoản của bạn</span><h2 id="owned-package-title">Gói đang sử dụng</h2><p>Đây là các gói nền tảng đã được kích hoạt. Gói và pack mở rộng được quản lý riêng để bạn dễ theo dõi.</p></div>
+          {visibleOwnedPlans.length > 0 && <span className="ws-plan-validity">Sử dụng vĩnh viễn</span>}
         </div>
-        {visibleOwnedPlans.length > 0 && (
-          <span className="ws-plan-validity">Quyền sử dụng vĩnh viễn</span>
-        )}
+        {ownedPlanRows.length ? (
+          <div className={`ws-owned-plan-grid ${ownedPlanRows.length === 1 ? "is-single" : ""}`}>
+            {ownedPlanRows.map((plan) => {
+              const copy = PLAN_COPY[plan.kind] || { name: plan.kind, description: "Gói học tập FinTeen.", benefits: [] };
+              return <article className={`ws-owned-plan-card ws-owned-plan-card--${String(plan.kind).toLowerCase()}`} key={plan.kind}>
+                <div className="ws-owned-plan-card-head"><div><span>Đã kích hoạt</span><h3>{copy.name}</h3></div><span className="ws-owned-plan-check"><Check /></span></div>
+                <p>{copy.description}</p>
+                <ul>{copy.benefits.map((benefit) => <li key={benefit}><Check />{benefit}</li>)}</ul>
+                <footer><span>Quyền sử dụng</span><strong>Vĩnh viễn</strong></footer>
+              </article>;
+            })}
+          </div>
+        ) : <Empty>Tài khoản chưa có gói nền tảng. Bạn có thể chọn mua một gói bên dưới.</Empty>}
       </section>
       {visibleQuotas.length > 0 && (
         <section className="ws-card ws-slot-wallet-section">
@@ -271,95 +263,64 @@ export function Plans() {
           {error}
         </p>
       )}
-      {loading ? (
-        <Empty>Đang tải bảng giá…</Empty>
-      ) : visiblePlans.length ? (
-        <div className={`ws-grid ws-public-plans ${visiblePlans.length === 1 ? "ws-public-plans--single" : "two"}`}>
-          {visiblePlans.map((plan) => {
-            const copy = PLAN_COPY[plan.kind] || {
-              name: plan.kind,
-              description: "Gói học tập FinTeen.",
-              benefits: [],
-            };
-            const owned = actor.plans.includes(String(plan.kind).toLowerCase());
-            const packInput = addonPacks[plan.kind] ?? "1";
-            const packs = Math.max(1, Math.floor(Number(packInput) || 1));
-            return (
-              <article
-                className={`ws-card ws-plan ws-plan-${String(plan.kind).toLowerCase()} ${plan.kind === "TEACHER" ? "featured" : ""}`}
-                key={plan.kind}
-              >
-                <div className="ws-plan-info">
-                <div className="ws-row">
-                  <span className="ws-pill">{plan.kind}</span>
-                  {owned && <span className="ws-owned-plan">Đang sử dụng</span>}
-                </div>
-                <h2>{copy.name}</h2>
-                <p>{copy.description}</p>
-                <ul>
-                  {copy.benefits.map((benefit) => (
-                    <li key={benefit}>{benefit}</li>
-                  ))}
-                </ul>
-                </div>
-                <div className="ws-plan-purchase">
-                <div className="ws-plan-number">
-                  {money(owned && plan.addonPrice != null ? plan.addonPrice : plan.price)}{" "}
-                  <span>
-                    {owned && plan.addonPrice != null
-                      ? `· thêm ${Number(plan.addonSlots || 0)} slot`
-                      : "· mua 1 lần, dùng mãi"}
-                  </span>
-                </div>
-                {owned && plan.addonPrice != null && (
-                  <div className="ws-plan-note">
-                    <label>
-                      Số lượng mua thêm
-                      <input
-                        type="number"
-                        inputMode="numeric"
-                        min="1"
-                        step="1"
-                        value={packInput}
-                        onChange={(event) => setAddonPacks((current) => ({
-                          ...current,
-                          // Keep the raw value while typing so the field can be
-                          // cleared before entering a new multi-digit number.
-                          [plan.kind]: event.target.value,
-                        }))}
-                        onBlur={() => setAddonPacks((current) => ({
-                          ...current,
-                          [plan.kind]: String(Math.max(1, Math.floor(Number(current[plan.kind]) || 1))),
-                        }))}
-                      />
-                    </label>
-                    <p>
-                      Nhận thêm {Number(plan.addonSlots || 0) * packs} slot · Tổng {money(Number(plan.addonPrice) * packs)}
-                    </p>
+      {loading ? <Empty>Đang tải bảng giá…</Empty> : visiblePlans.length ? (
+        <>
+          {availablePlanRows.length > 0 && <section className="ws-package-section ws-base-package-section" aria-labelledby="base-package-title">
+            <div className="ws-package-section-heading">
+              <span className="ws-package-section-icon"><PackageCheck /></span>
+              <div><span>Mở thêm không gian</span><h2 id="base-package-title">Gói khác có thể mua</h2><p>Mua một lần để mở thêm loại không gian học tập. Khu vực này không bao gồm pack tăng slot.</p></div>
+            </div>
+            <div className={`ws-grid ws-public-plans ${availablePlanRows.length === 1 ? "ws-public-plans--single" : "two"}`}>
+              {availablePlanRows.map((plan) => {
+                const copy = PLAN_COPY[plan.kind] || { name: plan.kind, description: "Gói học tập FinTeen.", benefits: [] };
+                return <article className={`ws-card ws-plan ws-base-plan-card ws-plan-${String(plan.kind).toLowerCase()}`} key={plan.kind}>
+                  <div className="ws-plan-info">
+                    <div className="ws-row"><span className="ws-plan-type">Gói nền tảng</span></div>
+                    <h3>{copy.name}</h3><p>{copy.description}</p>
+                    <ul>{copy.benefits.map((benefit) => <li key={benefit}>{benefit}</li>)}</ul>
                   </div>
-                )}
-                <button
-                  className="ws-btn primary"
-                  disabled={Boolean(buying) || (owned && plan.addonPrice == null)}
-                  onClick={() => void buy(plan.kind, owned, packs)}
-                >
-                  {buying === plan.kind
-                    ? "Đang tạo đơn…"
-                    : owned
-                      ? plan.addonPrice == null ? "Chưa mở bán slot thêm" : `Mua thêm ${Number(plan.addonSlots || 0) * packs} slot`
-                      : "Mua gói ngay"}
-                </button>
-                <small className="ws-plan-note">
-                  Mã VietQR và thông tin chuyển khoản sẽ hiển thị ngay tại đây.
-                </small>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      ) : (
-        <Empty>Hiện chưa có gói nào được mở bán.</Empty>
-      )}
+                  <div className="ws-plan-purchase">
+                    <div className="ws-plan-number">{money(plan.price)}<span>Thanh toán một lần</span></div>
+                    <button className="ws-btn primary" disabled={Boolean(buying)} onClick={() => void buy(plan.kind, false, 1)}>
+                      {buying === plan.kind ? "Đang tạo đơn…" : `Mua ${copy.name}`}
+                    </button>
+                    <small>Gói mở quyền sử dụng và cấp sẵn số slot ban đầu.</small>
+                  </div>
+                </article>;
+              })}
+            </div>
+          </section>}
+
+          {addonPlans.length > 0 && <section className="ws-package-section ws-addon-package-section" aria-labelledby="addon-package-title">
+            <div className="ws-package-section-heading">
+              <span className="ws-package-section-icon"><Boxes /></span>
+              <div><span>Mua thêm sức chứa</span><h2 id="addon-package-title">Pack mở rộng</h2><p>Pack không phải gói mới. Pack chỉ cộng thêm slot vào gói đang sử dụng và không thay đổi quyền lợi hiện tại.</p></div>
+            </div>
+            <div className={`ws-addon-pack-grid ${addonPlans.length === 1 ? "is-single" : ""}`}>
+              {addonPlans.map((plan) => {
+                const copy = PLAN_COPY[plan.kind] || { name: plan.kind };
+                const packInput = addonPacks[plan.kind] ?? "1";
+                const packs = Math.max(1, Math.floor(Number(packInput) || 1));
+                const slotsPerPack = Number(plan.addonSlots || 0);
+                const available = plan.addonPrice != null;
+                return <article className="ws-card ws-addon-pack-card" key={plan.kind}>
+                  <div className="ws-addon-pack-copy">
+                    <span className="ws-plan-type">Pack cho {copy.name}</span>
+                    <h3>+{slotsPerPack} slot <small>mỗi pack</small></h3>
+                    <p>Giữ nguyên gói hiện tại, chỉ tăng số người học có thể thêm.</p>
+                    <strong>{available ? money(plan.addonPrice) : "Chưa mở bán"}<small>{available ? " / pack" : ""}</small></strong>
+                  </div>
+                  <div className="ws-addon-pack-order">
+                    <label>Số pack<input type="number" inputMode="numeric" min="1" max="1000" step="1" disabled={!available} value={packInput} onChange={(event) => setAddonPacks((current) => ({ ...current, [plan.kind]: event.target.value }))} onBlur={() => setAddonPacks((current) => ({ ...current, [plan.kind]: String(Math.max(1, Math.floor(Number(current[plan.kind]) || 1))) }))}/></label>
+                    <div className="ws-addon-pack-summary"><span>Nhận thêm <strong>{slotsPerPack * packs} slot</strong></span><span>Tổng thanh toán <strong>{available ? money(Number(plan.addonPrice) * packs) : "—"}</strong></span></div>
+                    <button className="ws-btn primary" disabled={Boolean(buying) || !available} onClick={() => void buy(plan.kind, true, packs)}>{buying === plan.kind ? "Đang tạo đơn…" : available ? `Mua ${packs} pack` : "Chưa mở bán pack"}</button>
+                  </div>
+                </article>;
+              })}
+            </div>
+          </section>}
+        </>
+      ) : <Empty>Hiện chưa có gói nào được mở bán.</Empty>}
       <section className="ws-card ws-payment-history">
         <div className="ws-row">
           <div>
@@ -388,7 +349,6 @@ export function Plans() {
                   <th>Trạng thái</th>
                   <th>Mã giao dịch</th>
                   <th>Thời gian</th>
-                  <th><span className="sr-only">Thao tác</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -425,19 +385,6 @@ export function Plans() {
                           ? "Thời điểm thanh toán"
                           : "Thời điểm tạo đơn"}
                       </small>
-                    </td>
-                    <td>
-                      {row.status === "PENDING" && (() => {
-                        const expired = row.expiresAt && Date.parse(row.expiresAt) <= Date.now();
-                        return <button
-                          className="ws-btn compact"
-                          disabled={expired || Boolean(resumingPayment)}
-                          onClick={() => void resumePayment(row)}
-                        >
-                          <CreditCard size={15} />
-                          {resumingPayment === String(row.orderCode) ? "Đang mở…" : expired ? "Đã hết hạn" : "Tiếp tục thanh toán"}
-                        </button>;
-                      })()}
                     </td>
                   </tr>
                 ))}

@@ -81,6 +81,9 @@ test("real accounts render settings and server plans without demo activation or 
     const { Overview, Plans, Settings } = await server.ssrLoadModule(
       "/src/features/workspace/Overview.jsx",
     );
+    const { default: AccountSettings } = await server.ssrLoadModule(
+      "/src/features/auth/AccountSettings.jsx",
+    );
     globalThis.fetch = async (url) => ({
       ok: true,
       status: 200,
@@ -108,6 +111,19 @@ test("real accounts render settings and server plans without demo activation or 
     assert.doesNotMatch(render(Settings), /name="name"/);
     assert.doesNotMatch(render(Plans), /Kích hoạt gói thử/);
     assert.match(render(Plans), /Gia đình/);
+    const googleOnlyHtml = renderToString(React.createElement(AccountSettings, {
+      actor: {
+        role: "parent",
+        displayName: "Google User",
+        email: "google@example.com",
+        plans: ["parent"],
+        providers: ["GOOGLE"],
+      },
+    }));
+    assert.match(googleOnlyHtml, /Đã liên kết Google/);
+    assert.match(googleOnlyHtml, /Đăng nhập được quản lý bởi Google/);
+    assert.match(googleOnlyHtml, /<fieldset disabled=""/);
+    assert.doesNotMatch(googleOnlyHtml, />Liên kết Google</);
     auth.logout();
   } finally {
     globalThis.fetch = originalFetch;
