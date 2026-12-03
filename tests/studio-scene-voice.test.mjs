@@ -4,6 +4,26 @@ import { defaultSceneVoice, normalizeVoiceReading, patchSceneVoice, pendingVoice
 
 const scene = { text: "Old dialogue", spokenText: "Old reading", voiceUrl: "old.mp3", speakerId: "AN" };
 
+test('uploaded voice takes precedence over generated and stale URLs before saving', () => {
+  const uploaded = { id: 'S1', text: 'Câu mới', speakerId: 'AN', voice: 'file:recording_123', voiceUrl: 'stale.mp3' };
+  const items = [{ sceneId: 'S1', readText: 'Câu mới', profile: 'adam', status: 'READY', key: 'generated', source: 'GENERATED' }];
+  const playback = sceneVoicePlayback(uploaded, items);
+  assert.equal(playback.source, 'UPLOAD');
+  assert.ok(playback.voiceUrl.endsWith('/assets/v/recording_123.mp3'));
+  assert.equal(withSceneVoicePlayback({ scenes: [uploaded] }, items).scenes[0].voiceUrl, playback.voiceUrl);
+  const edited = patchSceneVoice(uploaded, { text: 'Câu đã sửa' });
+  assert.equal(edited.voice, uploaded.voice, 'a manual recording remains assigned when dialogue changes');
+  const status = sceneVoicePlayback(edited, [{ sceneId: 'S1', key: 'recording_123', source: 'UPLOAD', readText: 'Câu mới', status: 'READY' }]);
+  assert.equal(status.textChanged, true);
+  const restored = patchSceneVoice(uploaded, { voice: undefined });
+  assert.equal(restored.voiceUrl, undefined);
+  assert.equal(sceneVoicePlayback(restored, items).voiceUrl.endsWith('/generated.mp3'), true);
+  assert.equal(sceneVoicePlayback(restored, [{ sceneId: 'S1', readText: 'Câu mới', profile: 'file:recording_123', status: 'READY', key: 'recording_123', source: 'UPLOAD' }]).voiceUrl, undefined, 'removing voice must never reuse the old uploaded status');
+  assert.equal(JSON.parse(JSON.stringify(restored)).voice, undefined);
+  assert.equal(sceneVoicePlayback({ ...uploaded, voice: 'off' }, items).status, 'OFF');
+  assert.equal(sceneVoicePlayback({ ...uploaded, voice: 'file:../../unsafe' }, items).voiceUrl, undefined);
+});
+
 test('AI suggestions are rejected after the source dialogue or reading changes', () => {
   const source = { id: 'S1', text: 'Giá 250.000đ' };
   const hint = { sceneId: 'S1', text: source.text, suggestion: 'Giá hai trăm năm mươi nghìn đồng', sourceSpokenText: null };

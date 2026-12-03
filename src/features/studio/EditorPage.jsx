@@ -23,6 +23,8 @@ import { Btn, Panel } from './ui'
 import { normalizeVoiceReading, patchSceneVoice, pendingVoiceBatch, sceneReadText, sceneVoicePlayback, voiceBatchItems, voiceClipUrl, voiceHintApplicable, withSceneVoicePlayback } from './sceneVoice.js'
 import { AudioLines, Sparkles } from 'lucide-react'
 import { describeDraftWarnings } from './draftWarnings.js'
+import { attachSceneRecording, recordingUploadPlan, uploadSceneRecording } from './recordingUploads.js'
+import ChapterSettingsDialog from './ChapterSettingsDialog.jsx'
 
 function template(code) {
   const n = Number(code.slice(2))
@@ -107,7 +109,7 @@ function VoiceRenderList({ voice, batch, scenes, onOpen, onClose }) {
         <span className={`studio-voice-status font-semibold ${VOICE_TONE[item.status] || ''}`}>{VOICE_LABEL[item.status] || item.status}</span>
       </div>
       <p className="mt-1 text-sm">{item.readText}</p>
-      <p className="text-xs text-slate-500">Giọng: {VOICES.find(([id]) => id === item.profile)?.[1] || item.profile}{item.error ? ` · ${item.error}` : ''}</p>
+      <p className="text-xs text-slate-500">Nguồn: {item.source === 'UPLOAD' ? 'Bản thu tải lên' : 'Giọng máy'} · Giọng: {VOICES.find(([id]) => id === item.profile)?.[1] || item.profile}{item.error ? ` · ${item.error}` : ''}</p>
       {item.status === 'READY' && playback.voiceUrl && <audio controls preload="none" src={playback.voiceUrl} aria-label={`Nghe giọng cảnh ${number(item.sceneId)} — ${item.profile || 'mặc định'}`} />}
       {item.status === 'READY' && !playback.voiceUrl && <p className="studio-muted">Đã sinh giọng nhưng phản hồi thiếu mã tệp audio hợp lệ.</p>}
     </li>})}</ul>
@@ -140,6 +142,12 @@ export default function EditorPage({ notify, code, onNavigationStateChange, save
   const [dialog, setDialog] = useState(null)
   const lastEdit = useRef({ key: null, at: 0 })
   const { busy, run } = useStudioAction(notify)
+  const recordingScope = useRef(null)
+  useEffect(() => {
+    const scope = { code }
+    recordingScope.current = scope
+    return () => { if (recordingScope.current === scope) recordingScope.current = null }
+  }, [code])
   useEffect(() => {
     onNavigationStateChange?.({ dirty, busy })
     return () => onNavigationStateChange?.({ dirty: false, busy: false })
@@ -279,6 +287,30 @@ export default function EditorPage({ notify, code, onNavigationStateChange, save
     setVoiceHints({ ...voiceHints, suggestions: voiceHints.suggestions.filter(item => !picked.includes(item)) })
   }
   const dropHint = hint => setVoiceHints({ ...voiceHints, suggestions: voiceHints.suggestions.filter(item => item !== hint) })
+  const uploadRecordings = (files, targetSceneId, answers) => {
+    if (!write || busy) return
+    if (dirty || !meta?.revision || json !== null || pendingForm) {
+      notify('Lưu nháp và đóng cửa sổ đang sửa trước khi tải bản thu.')
+      return
+    }
+    const scope = recordingScope.current
+    const personalAnswers = answers ? { ...answers } : null
+    void run(async () => {
+      const plan = recordingUploadPlan(files, scenes, targetSceneId)
+      const uploads = [], errors = []
+      for (const { file, sceneId } of plan) {
+        try { uploads.push(await uploadSceneRecording(code, sceneId, file)) }
+        catch (error) { errors.push(`${file.name}: ${formatError(error)}`) }
+      }
+      if (!uploads.length) throw new Error(errors.join('\n'))
+      return { uploads, errors }
+    }, result => `Đã tải và gắn ${result.uploads.length} bản thu. Bấm Lưu nháp để lưu thay đổi.`, result => {
+      if (recordingScope.current !== scope) return
+      const byScene = new Map(result.uploads.map(upload => [upload.sceneId, upload.voice]))
+      commit({ ...content, scenes: scenes.map(item => byScene.has(item.id) ? attachSceneRecording(item, byScene.get(item.id), personalAnswers) : item) })
+      if (result.errors.length) notify(result.errors.join('\n'))
+    })
+  }
   const go = (id) => {
     const i = scenes.findIndex(s => s.id === id)
     if (i < 0) notify(`Không tìm thấy cảnh "${id}"`)
@@ -415,10 +447,11 @@ export default function EditorPage({ notify, code, onNavigationStateChange, save
       onCharacterAppearance={(index, gender, age, url) => commit(setCharacterAppearance(content, scene.id, index, gender, age, url))}
       onBackgroundAppearance={(gender, age, url) => commit(setBackgroundAppearance(content, scene.id, gender, age, url))}
       write={write} busy={busy} dirty={dirty} json={json}
-      onChapterSettings={() => setDialog({ kind: 'content', title: 'Thiết lập chương và kết thúc', value: Object.fromEntries(Object.entries(content).filter(([key]) => key in CHAPTER_DEFAULTS)), defaults: CHAPTER_DEFAULTS, apply: patch => { const next = { ...content }; Object.keys(CHAPTER_DEFAULTS).forEach(key => { delete next[key]; }); commit({ ...next, ...patch }); } })}
+      onChapterSettings={() => setDialog({ kind: 'chapter-settings' })}
       onSceneSettings={() => setDialog({ kind: 'scene-behavior' })}
       setJson={value => { setJson(value); setDirty(true) }} toggleJson={toggleJson} save={save} update={update} schemaQuery={schemaQuery}
       warnings={warnings} refreshError={refreshError} conditionDrafts={conditionDrafts} editCondition={editCondition} onSuggestVoice={suggestVoice} onRenderVoice={renderVoice} voice={voice}
+      onUploadRecordings={uploadRecordings} recordingDisabled={dirty || !meta?.revision || json !== null || pendingForm}
       history={{ undo, redo, canUndo: history.past.length > 0, canRedo: history.future.length > 0 }} notice={notice} issues={storyIssues(scenes)}
       onAdd={(position = scenes.length) => { if (canChange) setDialog({ kind: 'add', position }) }} onReorder={reorderScene} onDuplicate={duplicateScene} onDelete={deleteScene} onPickBackground={() => setPicking('background')}
       onAddCharacter={() => setDialog({ kind: 'character' })} onPlay={playDraft} openDialog={setDialog} onBranch={createBranch} onLaneEnd={addLaneEnd} onPickImage={apply => setPicking(() => apply)} />
@@ -433,6 +466,7 @@ export default function EditorPage({ notify, code, onNavigationStateChange, save
       setPicking(false)
     }} />}
     {dialog?.kind === 'add' && <AddSceneDialog schema={schemaQuery.data} position={dialog.position} scenes={scenes} onAdd={addScene} onClose={close} />}
+    {dialog?.kind === 'chapter-settings' && <ChapterSettingsDialog value={Object.fromEntries(Object.entries(content).filter(([key]) => key in CHAPTER_DEFAULTS))} scenes={scenes} stats={stats} tokens={content.personalization?.tokens} onPickImage={apply => setPicking(() => apply)} onClose={close} onSave={patch => { const next = { ...content }; Object.keys(CHAPTER_DEFAULTS).forEach(key => { delete next[key]; }); commit({ ...next, ...patch }); close(); }} />}
     {dialog?.kind === 'content' && <ContentDialog title={dialog.title} value={dialog.value} defaults={dialog.defaults} scenes={dialog.scenes || scenes} stats={stats} tokens={content.personalization?.tokens} background={dialog.background ?? scene?.background} answers={dialog.answers} scopeLabel={dialog.scopeLabel} scene={scene} sceneType={scene?.type} onPickImage={apply => setPicking(() => apply)} onClose={close} onSave={(value, scenePatch) => { dialog.apply(value, scenePatch); close(); }} />}
     {dialog?.kind === 'hotspot' && <HotspotDialog scene={{ ...scene, background: dialog.background ?? scene.background }} scenes={dialog.scenes || scenes} scopeLabel={dialog.scopeLabel} buttonText={dialog.buttonText} onClose={close} onSave={(hotspot, value, nextSceneId) => { const inspect = { ...value }; if (hotspot) inspect.hotspot = hotspot; else delete inspect.hotspot; update({ inspect, ...(nextSceneId !== scene.nextSceneId ? { nextSceneId } : {}) }); close(); }} />}
     {dialog?.kind === 'scene-behavior' && <SceneBehaviorDialog scene={scene} chapter={{ ...content, id: code }} scenes={scenes} stats={stats} onClose={close} onPickImage={apply => setPicking(() => apply)} onSave={patch => { const next = { ...scene }; Object.keys(SCENE_DEFAULTS).forEach(key => { delete next[key]; }); commit({ ...content, scenes: scenes.map((item, i) => i === idx ? { ...next, ...patch } : item) }); close(); }} />}

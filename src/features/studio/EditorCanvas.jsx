@@ -20,6 +20,7 @@ import {
   Trash2,
   Undo2,
   UserPlus,
+  Upload,
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -33,7 +34,7 @@ import ConditionalFlow from "./ConditionalFlow";
 import { ChoicePanel, InspectPanel } from "./ScenePanels";
 import { CharacterPersonalization, PersonalizationControls } from "./PersonalizationPanel";
 import { backgroundAppearanceDefinition, CATALOG, labelText, patchChoiceText, patchInspect, personalizedScenePatch, previewPersonalization, VOICES } from './variantOps.js';
-import { sceneVoicePlayback } from './sceneVoice.js';
+import { sceneReadText, sceneVoicePlayback, uploadedVoiceKey } from './sceneVoice.js';
 import TargetButton from './SceneTargetButton';
 import {
   TYPE_LABEL,
@@ -85,7 +86,10 @@ function VoicePreview({ scene, status }) {
   </small>;
 }
 
-function VoiceFields({ scene, update, status, write, busy, showProfile }) {
+function VoiceFields({ scene, update, status, write, busy, showProfile, onUpload, recordingDisabled, recordingScopeLabel, hasOwnRecording = true }) {
+  const inputRef = useRef(null);
+  const uploaded = Boolean(uploadedVoiceKey(scene.voice));
+  const canRecord = Boolean(scene.speakerId && sceneReadText(scene).trim());
   return (
     <div className="scene-voice-fields">
       <label>
@@ -107,9 +111,23 @@ function VoiceFields({ scene, update, status, write, busy, showProfile }) {
           <input type="checkbox" disabled={!write || busy} checked={scene.voice === 'off'} onChange={event => update({ voice: event.target.checked ? 'off' : undefined })} /> Tắt giọng câu này
         </label>
       </div>
+      {status?.status === 'READY' && <small>Nguồn: {status.source === 'UPLOAD' ? 'Bản thu tải lên' : 'Giọng máy'}</small>}
+      {status?.source === 'UPLOAD' && status.textChanged && <small role="status">Lời thoại đã đổi so với bản thu. Nghe lại hoặc tải bản thu mới trước khi lưu.</small>}
+      {write && onUpload && canRecord && <div className="scene-voice-row">
+        <input ref={inputRef} type="file" accept=".mp3,audio/mpeg,audio/mp3" aria-label="Chọn bản thu MP3 cho câu thoại" hidden disabled={busy || recordingDisabled} onChange={event => {
+          const files = [...event.target.files];
+          event.target.value = '';
+          if (files.length) onUpload(files, scene.id);
+        }} />
+        <button type="button" className="sp-btn" disabled={busy || recordingDisabled} title={recordingDisabled ? 'Lưu nháp trước khi tải bản thu' : 'MP3, tối đa 5 MB'} onClick={() => inputRef.current?.click()}><Upload size={16} />{uploaded && hasOwnRecording ? 'Thay bản thu' : 'Tải bản thu'}</button>
+        {uploaded && hasOwnRecording && <button type="button" className="sp-btn" disabled={busy} onClick={() => update({ voice: undefined })}>{showProfile ? 'Dùng giọng bản gốc' : 'Dùng lại giọng máy'}</button>}
+        <small>MP3 tối đa 5 MB. Tải xong, bấm Lưu nháp để dùng bản thu.</small>
+        {recordingScopeLabel && <small>Bản thu riêng áp dụng cho {recordingScopeLabel.toLocaleLowerCase('vi')}.</small>}
+      </div>}
       {showProfile && <label>Giọng đọc
         <select aria-label="Chọn giọng đọc" disabled={!write || busy} value={scene.voice === 'off' ? '' : scene.voice || ''} onChange={event => update({ voice: event.target.value || undefined })}>
           <option value="">Mặc định theo nhân vật</option>
+          {uploaded && <option value={scene.voice}>Bản thu tải lên</option>}
           {VOICES.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
         </select>
       </label>}
@@ -424,6 +442,8 @@ export default function EditorCanvas(props) {
     editCondition,
     onSuggestVoice,
     onRenderVoice,
+    onUploadRecordings,
+    recordingDisabled,
     voice,
     history,
     notice,
@@ -460,11 +480,13 @@ export default function EditorCanvas(props) {
   const configureHotspot = () => openDialog({ kind: 'hotspot', background: previewScene.background, buttonText: previewScene.inspect?.buttonText, scopeLabel: inspectScope, scenes: preview.scenes });
   const updateOptionText = (index, text) => update({ options: scene.options.map((option, i) => i === index ? patchChoiceText(option, text, personalizing ? answers.interest : null) : option) });
   const playback = sceneVoicePlayback(previewScene, voice?.items, scenes);
+  const voiceDimension = Object.entries(scene?.variants || {}).find(([, variant]) => Object.hasOwn(variant, 'voice'))?.[0].split(':')[0] || 'gender';
+  const voiceLabel = `${voiceDimension}:${answers[voiceDimension]}`;
   const voiceSection = (typeof previewScene?.text === 'string' || typeof previewScene?.prompt === 'string') && (
     <section className="inspector-group scene-current-voice" aria-labelledby="group-voice">
       <h3 id="group-voice">Giọng đọc</h3>
-      <VoiceFields scene={previewScene} update={updateCurrent} status={playback} write={write} busy={busy} showProfile={personalizing} />
-      {dirty && <small>Lưu nháp trước khi sinh giọng cho nội dung vừa sửa.</small>}
+      <VoiceFields scene={previewScene} update={updateCurrent} status={playback} write={write} busy={busy} showProfile={personalizing} onUpload={onUploadRecordings ? (files, sceneId) => onUploadRecordings(files, sceneId, personalizing ? { ...answers } : null) : undefined} recordingDisabled={recordingDisabled} recordingScopeLabel={personalizing ? labelText(voiceLabel) : undefined} hasOwnRecording={!personalizing || Boolean(uploadedVoiceKey(scene?.variants?.[voiceLabel]?.voice))} />
+      {dirty && <small>Lưu nháp để lưu bản thu đã gắn và trước khi sinh giọng hoặc tải thêm bản thu.</small>}
     </section>
   );
   const visualMode = json === null;
@@ -583,7 +605,7 @@ export default function EditorCanvas(props) {
           )}
           {write && (
             <button type="button" className="scene-primary" disabled={busy} onClick={save}>
-              <Save size={16} />{busy ? 'Đang lưu…' : 'Lưu nháp'}
+              <Save size={16} />{busy ? 'Đang xử lý…' : 'Lưu nháp'}
             </button>
           )}
         </div>
@@ -606,7 +628,7 @@ export default function EditorCanvas(props) {
           )}
           </div>
         </div>}
-        {write && (onSuggestVoice || onRenderVoice) && <div className="scene-editor-tool-group" role="group" aria-label="Giọng đọc">
+        {write && (onSuggestVoice || onRenderVoice || onUploadRecordings) && <div className="scene-editor-tool-group" role="group" aria-label="Giọng đọc">
           <span className="scene-editor-tool-label">Giọng đọc</span>
           <div className="scene-editor-tool-buttons">
           {write && onSuggestVoice && <button type="button" className="scene-quiet" disabled={busy || dirty}

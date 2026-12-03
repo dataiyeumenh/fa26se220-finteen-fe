@@ -64,6 +64,7 @@ async function check(width) {
     await lock.getByLabel('Lời nhắn khi trẻ chưa được chọn', { exact: true }).fill('Hãy mở bảng dữ kiện trước.');
     await lock.getByRole('button', { name: 'Áp dụng', exact: true }).click();
     await page.getByRole('button', { name: 'Thiết lập chương', exact: true }).click();
+    await dialog(page).getByRole('tab', { name: /^Nhân vật/ }).click();
     await allOpen(dialog(page));
     await dialog(page).getByLabel('Tên nhân vật mới', { exact: true }).fill('Cô mới');
     await dialog(page).getByRole('button', { name: 'Thêm nhân vật vào thư viện', exact: true }).click();
@@ -72,14 +73,14 @@ async function check(width) {
     await dialog(page).getByRole('button', { name: 'Thêm nét mặt', exact: true }).click();
     await dialog(page).getByRole('button', { name: 'Chọn ảnh nét mặt', exact: true }).click();
     await page.locator('.sp-asset').first().click();
-    await addField(dialog(page), 'initialMoney');
-    await dialog(page).getByLabel('Số tiền ban đầu', { exact: true }).fill('500000');
-    await addField(dialog(page), 'endingRules');
+    await dialog(page).getByRole('tab', { name: /^Thông tin chung/ }).click();
+    await dialog(page).getByLabel('Số tiền ban đầu (đ)', { exact: true }).fill('500000');
+    await dialog(page).getByRole('tab', { name: /^Kết thúc/ }).click();
     await allOpen(dialog(page));
-    await list(dialog(page), 'Nội dung từng kết thúc').getByRole('button', { name: 'Thêm mục', exact: true }).click();
+    await list(dialog(page), 'Các kết thúc của chương').getByRole('button', { name: 'Thêm mục', exact: true }).click();
     await allOpen(dialog(page));
-    await list(dialog(page), 'Nội dung từng kết thúc').getByLabel('Tiêu đề', { exact: true }).fill('Đã biết kiểm tra dữ kiện');
-    await list(dialog(page), 'Nội dung từng kết thúc').getByLabel('Kết thúc dự phòng', { exact: true }).check();
+    await list(dialog(page), 'Các kết thúc của chương').getByLabel('Tiêu đề', { exact: true }).fill('Đã biết kiểm tra dữ kiện');
+    await list(dialog(page), 'Các kết thúc của chương').getByLabel('Kết thúc dự phòng', { exact: true }).check();
     await apply(page);
     const saved = await save(page);
     const choice = saved.scenes.find(scene => scene.type === 'choice');
