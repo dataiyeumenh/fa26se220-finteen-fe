@@ -214,7 +214,7 @@ export function Plans() {
               </article>;
             })}
           </div>
-        ) : <Empty>Tài khoản chưa có gói nền tảng. Bạn có thể chọn mua một gói bên dưới.</Empty>}
+        ) : <Empty>Tài khoản chưa có Gói Gia đình hoặc Gói Giáo viên. Bạn có thể chọn mua một gói bên dưới.</Empty>}
       </section>
       {visibleQuotas.length > 0 && (
         <section className="ws-card ws-slot-wallet-section">
