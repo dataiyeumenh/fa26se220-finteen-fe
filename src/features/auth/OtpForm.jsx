@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { auth } from "../../api/auth.api";
 import { authServiceErrorMessage } from "../../lib/authMessages.js";
 
@@ -8,6 +9,39 @@ const errors = {
   3017: "Mã đặt lại mật khẩu không đúng, đã dùng hoặc đã bị vô hiệu sau 5 lần nhập sai. Kiểm tra mã hoặc xin mã mới.",
   3018: "Mã đặt lại mật khẩu đã hết hạn. Hãy gửi lại mã.",
 };
+
+function PasswordField({ id, label, ...inputProps }) {
+  const [visible, setVisible] = useState(false);
+  const action = `${visible ? "Ẩn" : "Hiện"} ${label.toLowerCase()}`;
+
+  return (
+    <div className="ft-field-group">
+      <label htmlFor={id}>{label}</label>
+      <div className="ft-password-field">
+        <input
+          {...inputProps}
+          id={id}
+          type={visible ? "text" : "password"}
+        />
+        <button
+          type="button"
+          className="ft-password-toggle"
+          aria-label={action}
+          title={action}
+          aria-controls={id}
+          aria-pressed={visible}
+          onClick={() => setVisible((value) => !value)}
+        >
+          {visible ? (
+            <EyeOff size={21} aria-hidden="true" />
+          ) : (
+            <Eye size={21} aria-hidden="true" />
+          )}
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export default function OtpForm({
   email,
@@ -121,29 +155,23 @@ export default function OtpForm({
           </label>
           {reset && (
             <>
-              <label htmlFor="ft-new-password">
-                Mật khẩu mới
-                <input
-                  id="ft-new-password"
-                  name="newPassword"
-                  type="password"
-                  autoComplete="new-password"
-                  minLength={8}
-                  placeholder="Ít nhất 8 ký tự"
-                  required
-                />
-              </label>
-              <label htmlFor="ft-reset-confirm">
-                Xác nhận mật khẩu mới
-                <input
-                  id="ft-reset-confirm"
-                  name="confirm"
-                  type="password"
-                  autoComplete="new-password"
-                  minLength={8}
-                  required
-                />
-              </label>
+              <PasswordField
+                id="ft-new-password"
+                label="Mật khẩu mới"
+                name="newPassword"
+                autoComplete="new-password"
+                minLength={8}
+                placeholder="Ít nhất 8 ký tự"
+                required
+              />
+              <PasswordField
+                id="ft-reset-confirm"
+                label="Xác nhận mật khẩu mới"
+                name="confirm"
+                autoComplete="new-password"
+                minLength={8}
+                required
+              />
             </>
           )}
           {error && (

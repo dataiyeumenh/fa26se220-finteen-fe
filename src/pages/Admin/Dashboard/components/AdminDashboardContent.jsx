@@ -38,6 +38,7 @@ import {
   AdminOverviewTab,
   AdminTransactionsTab,
 } from "./AdminInsightsTabs";
+import AdminToast from "./AdminToast";
 import { adminRoleLabel, planClassName, planLabel } from "../adminLabels";
 
 const PLAN_KINDS = ["PARENT", "TEACHER"];
@@ -116,14 +117,7 @@ function SummaryCards({ items }) {
 }
 
 function Notice({ type = "info", children }) {
-  return children ? (
-    <div
-      className={`admin-notice ${type}`}
-      role={type === "error" ? "alert" : "status"}
-    >
-      {children}
-    </div>
-  ) : null;
+  return children ? <AdminToast key={String(children)} message={children} type={type}/> : null;
 }
 
 function PlansTab() {
@@ -1045,7 +1039,7 @@ function RoleLogsTab() {
 }
 
 function GrantTab() {
-  const { account, busy, notice, chooseAccount, grant, grantPack } = useAdminEntitlement();
+  const { account, busy, notice, chooseAccount, grant, grantPack, dismissNotice } = useAdminEntitlement();
   const submitPlan = async (event) => {
     event.preventDefault();
     if (!account) return;
@@ -1071,6 +1065,9 @@ function GrantTab() {
   };
   return (
     <>
+      {notice?.text && (
+        <AdminToast key={notice.text} message={notice.text} type={notice.type} onClose={dismissNotice}/>
+      )}
       <header className="admin-heading">
         <div>
           <span>HỖ TRỢ TÀI KHOẢN</span>
@@ -1082,7 +1079,6 @@ function GrantTab() {
         </div>
       </header>
       <AccountSearch onFound={chooseAccount} disabled={busy} />
-      <Notice type={notice?.type}>{notice?.text}</Notice>
       {account ? (
         <>
           <AccountCard account={account} />

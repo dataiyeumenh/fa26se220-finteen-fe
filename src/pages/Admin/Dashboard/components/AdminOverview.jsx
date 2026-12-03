@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import { ArrowDownLeft, ArrowRight, ArrowUpRight, BadgeDollarSign, CalendarDays, Check, ChevronRight, RefreshCw, ShieldCheck, UserRound, UserPlus, Users } from "lucide-react";
 import { adminDashboardApi as api } from "../api/adminDashboardApi";
+import AdminToast from "./AdminToast";
 import { loadRecentAccounts, revenueSeries, vietnamDateKey } from "../api/adminOverviewData";
 import "../styles/admin-overview.css";
 
@@ -53,7 +54,7 @@ function RevenueChart({ refreshKey }) {
         {points.map((point, index) => <rect key={index} x={x(index) - 625 / (points.length - 1) / 2} y="10" width={625 / (points.length - 1)} height="175" fill="transparent" onMouseEnter={() => setSelected(index)} onClick={() => setSelected(index)}><title>{dateLabel(point.date)}: {money(point.amount)}</title></rect>)}
         {[0, Math.floor((points.length - 1) / 3), Math.floor((points.length - 1) * 2 / 3), points.length - 1].map((index) => <text key={index} x={x(index)} y="204" textAnchor="middle">{dateLabel(points[index].date)}</text>)}
       </svg>
-      <div className="saas-revenue-footer"><span><ArrowDownLeft size={15}/>Tổng đã thanh toán <b>{money(result.stats?.paidAmount)}</b></span><span>Chưa trừ hoàn tiền · Không phải lợi nhuận</span></div>
+      <div className="saas-revenue-footer"><span><ArrowDownLeft size={15}/>Tổng đã thanh toán <b>{money(result.stats?.paidAmount)}</b></span><span>Doanh thu thanh toán · Không phải lợi nhuận</span></div>
     </>}
   </section>;
 }
@@ -113,7 +114,7 @@ export default function AdminOverview({ onNavigate }) {
   ] : [];
   return <div className="saas-overview">
     <header className="saas-heading"><div><div className="saas-eyebrow"><span/>KHÔNG GIAN QUẢN TRỊ</div><h1>Tổng quan hệ thống</h1><p>Mọi chỉ số quan trọng, trong một góc nhìn.</p></div><div className="saas-heading-actions"><span className="saas-date"><CalendarDays size={15}/>{new Intl.DateTimeFormat("vi-VN", { day: "numeric", month: "long", year: "numeric" }).format(new Date())}</span><button className="admin-secondary" onClick={refresh} disabled={loading}><RefreshCw size={15} className={loading ? "saas-spin" : ""}/>Làm mới</button></div></header>
-    {error && <div className="admin-notice error" role="alert">{error}</div>}
+    {error && <AdminToast key={error} message={error} type="error"/>}
     {loading ? <div className="saas-skeletons" role="status" aria-label="Đang tải tổng quan">{[0, 1, 2, 3].map((index) => <div className="saas-skeleton" key={index}/>)}<span>Đang tải tổng quan…</span></div> : data && <>
       <div className="saas-kpis">{cards.map(({ label, value, note, Icon, tone, tab }) => <button className={`saas-kpi ${tone}`} key={label} onClick={() => onNavigate?.(tab)}><div className="saas-kpi-top"><span>{label}</span><span className="saas-icon"><Icon size={19}/></span></div><strong>{value}</strong><div className="saas-kpi-note"><span>{note}</span><ArrowUpRight size={15}/></div></button>)}</div>
       <div className="saas-analytics"><RevenueChart refreshKey={refreshKey}/><AccountBreakdown accounts={data.accounts} onNavigate={onNavigate}/></div>

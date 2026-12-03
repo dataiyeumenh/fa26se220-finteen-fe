@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { cn } from "@/lib/utils";
+import { CheckCircle2, CircleAlert, X } from "lucide-react";
 
 /** Thông báo nổi đơn giản: notify(msg, ok). */
 export function useToast() {
@@ -7,32 +7,19 @@ export function useToast() {
   const notify = useCallback((text, ok = false) => {
     const id = Math.random();
     setItems((xs) => [...xs, { id, text, ok }]);
-    if (ok)
-      setTimeout(() => setItems((xs) => xs.filter((x) => x.id !== id)), 4000);
+    setTimeout(() => setItems((xs) => xs.filter((x) => x.id !== id)), 5000);
   }, []);
   const view = (
-    <div
-      className="fixed right-4 bottom-4 z-[1100] flex max-h-[60vh] max-w-md flex-col gap-2 overflow-auto"
-      aria-label="Thông báo Studio"
-    >
+    <div className="admin-toast-stack" aria-label="Thông báo quản trị">
       {items.map((t) => (
         <div
           role={t.ok ? "status" : "alert"}
           key={t.id}
-          className={cn(
-            "rounded-lg px-4 py-2 text-sm text-white shadow-lg",
-            t.ok ? "bg-green-700" : "bg-red-600",
-          )}
+          className={`admin-toast admin-toast--stacked ${t.ok ? "success" : "error"}`}
         >
-          {t.text}
-          <button
-            type="button"
-            aria-label="Đóng thông báo"
-            className="ml-3 underline"
-            onClick={() => setItems((xs) => xs.filter((x) => x.id !== t.id))}
-          >
-            Đóng
-          </button>
+          <span className="admin-toast-icon">{t.ok ? <CheckCircle2 size={19}/> : <CircleAlert size={19}/>}</span>
+          <div><strong>{t.ok ? "Thao tác thành công" : "Không thể hoàn tất"}</strong><p>{t.text}</p></div>
+          <button type="button" aria-label="Đóng thông báo" onClick={() => setItems((xs) => xs.filter((x) => x.id !== t.id))}><X size={17}/></button>
         </div>
       ))}
     </div>

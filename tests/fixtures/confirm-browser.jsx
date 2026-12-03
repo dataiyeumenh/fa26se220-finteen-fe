@@ -70,14 +70,22 @@ try {
   await mount(<PaymentResult payment={{ orderCode: "CONFIRM-TEST", amount: 5000, status: "PENDING", expiresAt: new Date(Date.now() + 3600000).toISOString() }} onClose={() => {}} />);
   button("Hủy giao dịch").click(); await until(dialog, "cancel payment confirmation");
   assert(cancelCalls === 0, "Payment cancelled before confirmation");
-  button("Tiếp tục thanh toán", dialog()).click(); await wait();
-  assert(!dialog() && cancelCalls === 0, "Continue payment cancelled the order");
+  button("Quay lại", dialog()).click(); await wait();
+  assert(!dialog() && cancelCalls === 0, "Returning from confirmation cancelled the order");
   button("Hủy giao dịch").click(); await wait();
   button("Hủy giao dịch", dialog()).click();
   await until(() => dialog()?.textContent.includes("Hủy đơn thất bại"), "payment error");
   button("Hủy giao dịch", dialog()).click();
   await until(() => !dialog() && document.body.textContent.includes("Giao dịch chưa thành công"), "confirmed cancellation");
-  results.push("Payment cancellation uses an app popup with keep-payment, inline errors and retry");
+  results.push("Payment cancellation uses an app popup with return, inline errors and retry");
+
+  let paymentCloseCalls = 0;
+  const cancellationsBeforeClose = cancelCalls;
+  await mount(<PaymentResult payment={{ orderCode: "CLOSE-TEST", amount: 5000, status: "PENDING", expiresAt: new Date(Date.now() + 3600000).toISOString() }} onClose={() => { paymentCloseCalls++; }} />);
+  document.querySelector('button[aria-label="Hủy giao dịch và đóng"]').click();
+  await until(() => paymentCloseCalls === 1, "cancel payment from close button");
+  assert(cancelCalls === cancellationsBeforeClose + 1, "Close button did not cancel the pending payment exactly once");
+  results.push("Closing a pending payment cancels its order before closing the popup");
 
   const draft = { status: "DRAFT", revision: 1, editorId: actor.id, title: "Chương thử" };
   studioApi.get = async (path) => {

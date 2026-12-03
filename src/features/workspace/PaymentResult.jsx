@@ -162,14 +162,10 @@ export default function PaymentResult({ payment: initialPayment, onClose }) {
 
   const cancel = async () => {
     if (paymentRef.current.status !== "PENDING") return;
-    if (inFlight.current) throw new Error("Đang kiểm tra trạng thái thanh toán. Vui lòng chờ rồi thử lại.");
     setCancelling(true);
     setError("");
     try {
-      await workspaceApi.cancelPayment(
-        payment.orderCode,
-        "Người dùng hủy trên màn hình thanh toán",
-      );
+      await workspaceApi.cancelPayment(payment.orderCode);
       const failed = { ...paymentRef.current, status: "FAILED" };
       paymentRef.current = failed;
       setPayment(failed);
@@ -181,6 +177,16 @@ export default function PaymentResult({ payment: initialPayment, onClose }) {
       throw cancelError;
     } finally {
       setCancelling(false);
+    }
+  };
+
+  const cancelAndClose = async () => {
+    if (cancelling) return;
+    try {
+      await cancel();
+      onClose();
+    } catch (cancelError) {
+      setError(cancelError?.message || "Không thể hủy giao dịch. Vui lòng thử lại.");
     }
   };
 
@@ -223,7 +229,13 @@ export default function PaymentResult({ payment: initialPayment, onClose }) {
           <span className="payment-eyebrow">THANH TOÁN FINTEEN</span>
           <h2 id="payment-title">Quét mã để thanh toán</h2>
         </div>
-        <button className="payment-close" onClick={onClose} aria-label="Đóng">
+        <button
+          className="payment-close"
+          onClick={() => void cancelAndClose()}
+          aria-label="Hủy giao dịch và đóng"
+          title="Hủy giao dịch và đóng"
+          disabled={cancelling}
+        >
           <X />
         </button>
       </div>
@@ -312,7 +324,7 @@ export default function PaymentResult({ payment: initialPayment, onClose }) {
         title="Hủy giao dịch này?"
         description="Mã QR của giao dịch này sẽ không còn dùng để thanh toán. Bạn có thể tạo đơn mới sau khi hủy."
         confirmLabel="Hủy giao dịch"
-        cancelLabel="Tiếp tục thanh toán"
+        cancelLabel="Quay lại"
         busyLabel="Đang hủy…"
         onClose={() => setConfirmCancel(false)}
         onConfirm={cancel}
