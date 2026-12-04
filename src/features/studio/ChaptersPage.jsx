@@ -1,7 +1,7 @@
 // Danh sách chương + gửi duyệt / chấm Đạt / Trả về. Cũng là màn "Chờ duyệt" khi reviewOnly.
 import { useCallback, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowDownWideNarrow, ArrowRight, CheckCircle2, Clock3, FilePenLine, Layers3, ListFilter, Plus, Rocket, Search, Undo2, X } from 'lucide-react'
+import { ArrowDownWideNarrow, ArrowRight, CheckCircle2, Clock3, FilePenLine, Layers3, ListFilter, Rocket, Search, Undo2, X } from 'lucide-react'
 import { auth } from '../../api/auth.api'
 import { canEdit, canWithdraw } from './permissions'
 import { CHANGE_CLASS, STATUS_LABEL, studioApi } from './studioClient'
@@ -139,7 +139,7 @@ export default function ChaptersPage({ notify, reviewOnly = false, title = 'Chư
   const forMe = waiting.filter(draft => turnOf(actor, draft) === 'review')
   const notMine = waiting.filter(draft => turnOf(actor, draft) !== 'review')
   return <>
-    <PageHeader className="sp-chapter-page-head" title={title} intro={intro || (!reviewOnly ? 'Quản lý nội dung, theo dõi tiến độ và hoàn thiện từng chương trong game.' : undefined)} actions={!reviewOnly && canEdit(actor) && <Btn tone="primary" disabled={loading || !!error} onClick={() => setCreating(true)}><Plus size={17} aria-hidden="true" />Thêm chương mới</Btn>} />
+    <PageHeader className="sp-chapter-page-head" title={title} intro={intro || (!reviewOnly ? 'Quản lý nội dung, theo dõi tiến độ và hoàn thiện từng chương trong game.' : undefined)} />
     {loading && !data ? <StateBox kind="loading">Đang tải danh sách chương…</StateBox>
       : error ? <StateBox kind="error" title="Chưa tải được danh sách chương" actions={<Btn onClick={reload}>Thử lại</Btn>}>{error}</StateBox>
       : reviewOnly ? <>
