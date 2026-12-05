@@ -7,6 +7,7 @@ import { ContentSkeleton } from "@/components/feedback/LoadingState";
 import useMediaQuery from "@/hooks/useMediaQuery";
 
 const CourseOverviewCharts = lazy(() => import("./TeacherReportCharts").then((module) => ({ default: module.CourseOverviewCharts })));
+const StoryChoiceChart = lazy(() => import("./TeacherReportCharts").then((module) => ({ default: module.StoryChoiceChart })));
 const shortDateTime = (value) => value ? new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(value)) : "Chưa chơi";
 const conceptBand = {
   GOOD: "Lớp làm tốt",
@@ -87,6 +88,9 @@ function ClassChapterReport({ chapter, refreshChapter }) {
       <header className="class-report-chapter-heading"><div><h1>Chương {chapter.chapter.number} · {chapter.chapter.title}</h1><p>Theo dõi tiến độ và kết quả nội dung của lớp.</p></div><div><strong>{submitted}/{classSize}</strong><span>em đã nộp bài sau chương</span></div></header>
       <ChapterProgress chapter={chapter} />
       <ClassComment chapter={chapter} />
+      {chapter.storyDecisions?.length > 0 && <Suspense fallback={<ContentSkeleton variant="cards" label="Đang tải lựa chọn trong truyện…" />}>
+        <StoryChoiceChart decisions={chapter.storyDecisions} active={chapter.classSize} />
+      </Suspense>}
       <ConceptList concepts={chapter.concepts} />
     </div>
   </section>;

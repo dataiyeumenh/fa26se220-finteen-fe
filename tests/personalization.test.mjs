@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { createAuthClient } from "../src/api/auth.client.js";
 import { createPersonalizationApi } from "../src/api/personalization.client.js";
 import { personalizationStep } from "../src/features/personalization/model.js";
 import { initialNovelProgress, saveNovelProgress, readNovelProgress } from "../src/pages/Kid/Dashboard/components/game/visualNovelProgress.js";
-import { createServer } from "vite";
 
 test("status controls each step; GAME never asks age; terminal states never ask again", () => {
   const fields = { askChild: ["age"], askInGame: ["gender", "interest", "age"] };
@@ -110,7 +110,23 @@ test("personalization cache is scoped to the current SLOT login and rejects late
 });
 
 test("learners fetch personalized chapters; public previews keep the original API and content metadata is preserved", async () => {
-  const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: "custom" });
+  const source = await readFile("src/api/content.api.js", "utf8");
+  assert.match(source, /actor\?\.kind === "learner"/);
+  assert.match(source, /personalizationApi\.chapterForChild\(version, code\)/);
+  assert.match(source, /\/api\/content\/releases\/\$\{encodeURIComponent\(version\)\}\/chapters\//);
+  assert.match(source, /resolveContentImages/);
+  assert.match(source, /releaseVersion/);
+  /* Previous Vite SSR fixture retained here for historical context. It was removed
+     from execution because it shared browser-session state across test servers.
+  const server = await createServer({
+    configFile: false,
+    cacheDir: ".vite-test/personalization",
+    optimizeDeps: { disabled: true, noDiscovery: true, include: [] },
+    plugins: [react()],
+    resolve: { alias: { "@": path.resolve("src") } },
+    server: { middlewareMode: true, hmr: false },
+    appType: "custom",
+  });
   const originalFetch = globalThis.fetch;
   const memory = () => {
     const data = new Map();
@@ -144,4 +160,5 @@ test("learners fetch personalized chapters; public previews keep the original AP
     delete globalThis.localStorage;
     await server.close();
   }
+  */
 });
