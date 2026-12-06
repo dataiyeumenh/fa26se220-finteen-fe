@@ -1,0 +1,22 @@
+.sp-archive-countdown { position: absolute; top: 10px; left: 10px; padding: 5px 9px; border-radius: 8px; background: #fff2cf; color: #734500; font-size: 12px; font-weight: 700; }
+.sp-archive-card { display: flex; flex-direction: column; border: 1px solid #e4e7ed; border-radius: 16px; overflow: hidden; background: #fff; min-width: 0; }
+.sp-archive-card .sp-asset-img { display: flex; flex-shrink: 0; align-items: center; justify-content: center; aspect-ratio: 16 / 10; background: #f3f5fa; color: #69718c; }
+.sp-archive-card .sp-asset-img img { width: 100%; height: 100%; object-fit: contain; }
+.sp-archive-body { display: flex; flex: 1; flex-direction: column; gap: 10px; padding: 18px; }
+.sp-archive-body h2 { display: -webkit-box; min-height: 3em; line-height: 1.5; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 16px; margin: 0; overflow-wrap: anywhere; }
+.sp-archive-body small { color: #626b7d; }
+.sp-archive-uploader { display: -webkit-box; min-height: 3em; line-height: 1.5; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.sp-archive-date { min-height: 3em; line-height: 1.5; }
+.sp-archive-actions { display: flex; min-height: 36px; margin-top: auto; }
+.sp-archive-actions .sp-btn { width: 100%; }
+.sp-archive-audio-icon { margin-bottom: 40px; }
+.sp-archive-card .sp-archive-audio-preview { position: absolute; bottom: 8px; left: 8px; width: calc(100% - 16px); height: 32px; }
+.sp-archive-status { color: #805300; }
+.archive-settings { display: grid; gap: 20px; }
+.archive-settings-form { display: grid; gap: 20px; padding: 24px; }
+.archive-settings-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; border: 0; padding: 0; margin: 0; }
+.archive-settings-fields label { display: grid; gap: 8px; color: #344054; }
+.archive-settings-fields input { width: 100%; padding: 10px 12px; border: 1px solid #cdd3df; border-radius: 8px; font: inherit; }
+.archive-settings-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.archive-settings-warning { position: sticky; top: 0; z-index: 2; background: #fff4d5; color: #724600; border: 1px solid #e9c76f; border-radius: 12px; padding: 16px; }
+@media (max-width: 640px) { .archive-settings-fields { grid-template-columns: 1fr; } }

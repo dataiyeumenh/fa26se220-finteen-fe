@@ -67,6 +67,7 @@ function Summary({ summary, final = false }) {
             "Chưa có nhận xét."
           }
         />
+        {summary.status === "FALLBACK" && <small>Bản tóm tắt tự động</small>}
         {generating && (
           <small>Trang sẽ tự cập nhật khi nhận xét sẵn sàng.</small>
         )}

@@ -167,6 +167,7 @@ export function useAdminRoleAccounts(reloadKey, q = "", page = 0, size = 20) {
         })
         .catch((loadError) => {
           if (!active) return;
+          setRows([]);
           setError(
             errorMessage(loadError, "Không tải được danh sách tài khoản."),
           );
@@ -282,6 +283,7 @@ export function useAdminEntitlement() {
   const [account, setAccount] = useState(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(null);
+  const [listVersion, setListVersion] = useState(0);
   const dismissNotice = useCallback(() => setNotice(null), []);
   const chooseAccount = (value) => {
     setAccount(value);
@@ -297,6 +299,11 @@ export function useAdminEntitlement() {
         kind,
         reason,
       });
+      setAccount((current) => ({
+        ...current,
+        plans: [...new Set([...(current.plans || []), kind])],
+      }));
+      setListVersion((version) => version + 1);
       setNotice({
         type: "success",
         text: `Đã cấp gói ${kind} cho ${account.email}.`,
@@ -326,6 +333,7 @@ export function useAdminEntitlement() {
         packs,
         reason,
       });
+      setListVersion((version) => version + 1);
       setNotice({
         type: "success",
         text: `Đã cấp ${result.packs ?? packs} pack (${result.slots ?? "—"} slot) cho ${account.email}.`,
@@ -345,6 +353,7 @@ export function useAdminEntitlement() {
     account,
     busy,
     notice,
+    listVersion,
     chooseAccount,
     grant,
     grantPack,

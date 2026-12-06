@@ -9,6 +9,8 @@ import { Btn, ConfirmDialog, PageHeader, StateBox, StudioDialog, Tag } from './u
 import Pagination from './Pagination'
 import { assetDisplayName } from './assetNames.js'
 import { assetChapters, filterPickerAssets } from './assetPickerFilters.js'
+import { archiveDaysLabel } from './archiveModel.js'
+import './archive.css'
 import './asset-picker.css'
 
 const STATUS = {
@@ -27,7 +29,7 @@ function AssetCard({ asset, onPick, picking }) {
   const [broken, setBroken] = useState(false)
   const name = nameOf(asset)
   return <button type="button" className={`sp-asset${asset.kind === 'AUDIO' ? ' is-audio' : ''}`} onClick={() => onPick(asset)} aria-label={`${name || fileNameOf(asset)}${chapterOf(asset) ? `, ${chapterOf(asset)}` : ''}, ${STATUS[asset.status]?.[0] || ''}`}>
-    <span className="sp-asset-img">{asset.kind === 'AUDIO' ? <span className="sp-asset-audio-art"><Music size={34} aria-hidden="true" /><span aria-hidden="true">▂ ▅ ▃ ▇ ▄ ▆ ▂ ▅ ▃</span></span> : broken ? <ImageOff size={32} aria-hidden="true" /> : <img src={asset.thumbUrl ?? asset.url} alt="" loading="lazy" onError={() => setBroken(true)} />}<span className="sp-asset-kind">{asset.kind === 'AUDIO' ? 'Âm thanh' : 'Ảnh'}</span><span className="sp-asset-open">{picking ? 'Chọn ảnh này' : asset.kind === 'AUDIO' ? 'Nghe và xem chi tiết' : 'Xem chi tiết'}</span></span>
+    <span className="sp-asset-img">{asset.kind === 'AUDIO' ? <span className="sp-asset-audio-art"><Music size={34} aria-hidden="true" /><span aria-hidden="true">▂ ▅ ▃ ▇ ▄ ▆ ▂ ▅ ▃</span></span> : broken ? <ImageOff size={32} aria-hidden="true" /> : <img src={asset.thumbUrl ?? asset.url} alt="" loading="lazy" onError={() => setBroken(true)} />}{asset.archiveDaysLeft != null && <span className="sp-archive-countdown">{archiveDaysLabel(asset.archiveDaysLeft)}</span>}<span className="sp-asset-kind">{asset.kind === 'AUDIO' ? 'Âm thanh' : 'Ảnh'}</span><span className="sp-asset-open">{picking ? 'Chọn ảnh này' : asset.kind === 'AUDIO' ? 'Nghe và xem chi tiết' : 'Xem chi tiết'}</span></span>
     <span className="sp-asset-info"><strong title={name || fileNameOf(asset)}>{name || fileNameOf(asset)}</strong>
       <span className="sp-asset-file-meta">{asset.kind === 'AUDIO' ? 'Bản ghi âm thanh' : asset.width && asset.height ? `${asset.width} × ${asset.height}` : 'Hình ảnh'}{asset.sizeBytes ? ` · ${Math.max(1, Math.round(asset.sizeBytes / 1024))} KB` : ''}</span>
       <span><span className="sp-asset-chapter">{chapterOf(asset) || 'Chưa gắn chương'}</span>{asset.status && <Tag tone={asset.status}>{STATUS[asset.status]?.[0] || asset.status}</Tag>}</span></span>

@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { createElement, useCallback, useEffect, useRef, useState } from "react";
+import { Link } from 'react-router-dom';
+import { ARCHIVED_PATH, isArchiveConflict } from './archiveModel.js';
 import { formatError } from "./studioClient";
 
 // Ignore responses from a previous filter or an unmounted screen.
@@ -50,8 +52,11 @@ export function useStudioAction(notify) {
       after?.(result);
       return true;
     } catch (error) {
-      setError(formatError(error));
-      notify(formatError(error));
+      const message = isArchiveConflict(error)
+        ? createElement('span', null, formatError(error), ' ', createElement(Link, { to: ARCHIVED_PATH }, 'Mở Đã cất đi'))
+        : formatError(error);
+      setError(message);
+      notify(message);
       return false;
     } finally {
       running.current = false;

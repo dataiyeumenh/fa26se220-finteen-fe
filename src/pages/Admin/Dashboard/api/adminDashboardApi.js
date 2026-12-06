@@ -1,6 +1,9 @@
 import { auth } from "../../../../api/auth.api.js";
 
 export const createAdminDashboardApi = (client) => ({
+  getArchiveSettings: () => client.accountRequest('/api/admin/archive-settings'),
+  previewArchiveSettings: body => client.accountRequest('/api/admin/archive-settings/preview', { method: 'POST', body }),
+  saveArchiveSettings: body => client.accountRequest('/api/admin/archive-settings', { method: 'PUT', body }),
   getAdminDashboard: () => client.accountRequest("/api/admin/dashboard"),
   listPlans: () => client.publicRequest("/api/plans"),
   setPlanPrice: (kind, price) =>

@@ -1,3 +1,96 @@
+.admin-grant-field { display: grid; gap: 7px; min-width: 0; }
+.admin-plan-select { position: relative; min-width: 0; }
+.admin-plan-trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 9px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  background: #fff;
+  color: #24324a;
+  text-align: left;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color .15s, box-shadow .15s;
+}
+.admin-plan-trigger:hover:not(:disabled) { border-color: #a78bfa; }
+.admin-plan-trigger[aria-expanded="true"], .admin-shell .admin-plan-trigger:focus-visible {
+  border-color: #8b5cf6;
+  outline: none;
+  box-shadow: 0 0 0 3px #7c3aed14;
+}
+.admin-grant-plan-icon { display: grid; place-items: center; flex-shrink: 0; width: 30px; height: 30px; border-radius: 8px; background: #f3efff; color: #7c3aed; }
+.admin-plan-trigger > span:nth-child(2), .admin-plan-option > span:nth-child(2) { display: grid; gap: 3px; min-width: 0; }
+.admin-plan-select small { font-size: 10px; font-weight: 400; color: #718096; }
+.admin-plan-chevron { margin-left: auto; flex-shrink: 0; color: #8490a3; transition: transform .15s; }
+.admin-plan-trigger[aria-expanded="true"] .admin-plan-chevron { transform: rotate(180deg); }
+.admin-plan-options {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 7px);
+  left: 0;
+  right: 0;
+  padding: 5px;
+  border: 1px solid #e6e0f2;
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: 0 10px 30px #21123d1a;
+}
+.admin-plan-option { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px; border-radius: 9px; color: #334155; font-size: 12px; cursor: pointer; }
+.admin-plan-option.is-active, .admin-plan-option[aria-selected="true"] { background: #f5f1ff; color: #6d28d9; }
+.admin-plan-check { margin-left: auto; flex-shrink: 0; color: #7c3aed; }
+.admin-pack-quantity { display: flex; align-items: center; gap: 4px; min-height: 50px; padding: 5px; border: 1px solid #cbd5e1; border-radius: 12px; background: #fff; }
+.admin-pack-quantity:focus-within { border-color: #8b5cf6; box-shadow: 0 0 0 3px #7c3aed14; }
+.admin-pack-quantity button { display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; padding: 0; border: 0; border-radius: 8px; background: #f3efff; color: #7c3aed; cursor: pointer; transition: background .15s; }
+.admin-pack-quantity button:hover:not(:disabled) { background: #e9ddff; }
+.admin-plan-trigger:disabled, .admin-pack-quantity button:disabled { opacity: .4; cursor: not-allowed; }
+.admin-shell .admin-pack-quantity input, .admin-shell .admin-pack-quantity input:focus { min-width: 0; min-height: 36px; padding: 0 4px; border: 0; border-radius: 0; outline: none; box-shadow: none; text-align: center; font-size: 15px; font-weight: 600; appearance: textfield; -moz-appearance: textfield; }
+.admin-pack-quantity input::-webkit-inner-spin-button, .admin-pack-quantity input::-webkit-outer-spin-button { margin: 0; -webkit-appearance: none; }
+.admin-pack-total { margin: -5px 0 0; color: #7c3aed; font-size: 11px; }
+
+.admin-shell.admin-grant-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: min(1100px, calc(100vw - 32px));
+  max-width: 1100px;
+  min-height: 0;
+  max-height: calc(100dvh - 32px);
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid var(--admin-border);
+  border-radius: 20px;
+}
+.admin-grant-dialog-header {
+  flex-shrink: 0;
+  padding: 20px 60px 18px 24px;
+  border-bottom: 1px solid var(--admin-border);
+  background: #fff;
+}
+.admin-grant-dialog-title {
+  margin: 0 0 6px;
+  color: var(--admin-text);
+  font-size: 22px;
+}
+.admin-grant-dialog-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  padding: 22px;
+}
+.admin-grant-dialog-body .admin-account-card {
+  margin-bottom: 20px;
+}
+@media (max-width: 680px) {
+  .admin-grant-dialog-header { padding-left: 16px; }
+  .admin-grant-dialog-body { padding: 16px; }
+}
+
 .admin-shell {
   --admin-primary: #7c3aed;
   --admin-light: #f5f3ff;
