@@ -1,3 +1,4 @@
+import { useAutoRefresh } from '../../../../hooks/useAutoRefresh.js';
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { parentLearnersApi as auth } from "../api/parentLearnersApi";
 import { learnerManagementError as errorMessage } from "../../../../features/workspace/learnerMessages.js";
@@ -17,24 +18,26 @@ export default function useParentLearners() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    setError("");
+  const refresh = useCallback(async ({ silent = false, isCurrent = () => true } = {}) => {
+    if (!silent) setLoading(true);
+    if (!silent) setError("");
     try {
       const [groupRows, quotaRows] = await Promise.all([
         auth.listGroups(),
         auth.getQuota(),
       ]);
+      if (!isCurrent()) return;
       const familyGroups = (groupRows || []).filter(
         (item) => item.context === "FAMILY",
       );
       const quotaList = Array.isArray(quotaRows) ? quotaRows : quotaRows?.items || quotaRows?.quotas || [];
       const familyQuota = quotaList.find((item) => item.context === "FAMILY" || item.plan === "PARENT") || null;
-      setQuota(familyQuota);
       const openGroup = familyGroups.find((item) => !item.closedAt) || null;
-      setGroups(familyGroups);
-      setGroup(openGroup);
       if (!openGroup) {
+        setError('');
+        setQuota(familyQuota);
+        setGroups(familyGroups);
+        setGroup(null);
         setSlots([]);
         setCapacity(null);
         return;
@@ -43,14 +46,21 @@ export default function useParentLearners() {
         auth.listGroupSlots(openGroup.id),
         auth.groupCapacity(openGroup.id),
       ]);
+      if (!isCurrent()) return;
+      setError('');
+      setQuota(familyQuota);
+      setGroups(familyGroups);
+      setGroup(openGroup);
       setSlots(slotRows || []);
       setCapacity(capacityFree(availableCapacity));
     } catch (loadError) {
-      setError(errorMessage(loadError));
+      if (!silent && isCurrent()) setError(errorMessage(loadError));
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
+
+  useAutoRefresh(context => refresh({ ...context, silent: true }), { enabled: !loading });
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect

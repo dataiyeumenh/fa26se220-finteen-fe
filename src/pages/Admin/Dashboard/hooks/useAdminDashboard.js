@@ -1,3 +1,4 @@
+import { useAutoRefresh } from '../../../../hooks/useAutoRefresh.js';
 import { useCallback, useEffect, useState } from "react";
 import { adminDashboardApi as auth } from "../api/adminDashboardApi";
 import { adminRoleLabel } from "../adminLabels";
@@ -16,7 +17,7 @@ export default function useAdminDashboard() {
   };
 }
 
-export function useAdminPlans() {
+export function useAdminPlans({ autoRefresh = true } = {}) {
   const [plans, setPlans] = useState({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState("");
@@ -43,6 +44,10 @@ export function useAdminPlans() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
   }, []);
+  useAutoRefresh(async ({ isCurrent }) => {
+    const rows = await auth.listPlans();
+    if (isCurrent()) setPlans(Object.fromEntries((rows || []).map(plan => [plan.kind, plan])));
+  }, { enabled: autoRefresh && !loading && !saving });
   const save = async (kind, price, addonPrice) => {
     setSaving(kind);
     setNotice(null);
@@ -58,11 +63,13 @@ export function useAdminPlans() {
         type: "success",
         text: `Đã cập nhật gói ${kind}. Bảng giá công khai có hiệu lực ngay.`,
       });
+      return true;
     } catch (error) {
       setNotice({
         type: "error",
         text: errorMessage(error, "Không cập nhật được bảng giá."),
       });
+      return false;
     } finally {
       setSaving("");
     }
@@ -181,6 +188,10 @@ export function useAdminRoleAccounts(reloadKey, q = "", page = 0, size = 20) {
       window.clearTimeout(timer);
     };
   }, [page, q, reloadKey, refreshVersion, size]);
+  useAutoRefresh(async ({ isCurrent }) => {
+    const list = await auth.listAdminAccounts({ q, page, size });
+    if (isCurrent()) { setRows(Array.isArray(list) ? list : list?.items || []); setError(''); }
+  }, { enabled: !loading, scope: JSON.stringify([q, page, size, reloadKey]) });
   return {
     rows,
     loading,
@@ -266,6 +277,13 @@ export function useAdminRoleLogs(appliedSubjectId, page, size = 50) {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [appliedSubjectId, page, refreshVersion, size]);
+  useAutoRefresh(async ({ isCurrent }) => {
+    const list = await auth.listAdminRoleLogs({ subjectId: appliedSubjectId, page, size });
+    if (!isCurrent()) return;
+    setRows(Array.isArray(list) ? list : list?.items || []);
+    setPagination(Array.isArray(list) ? { totalElements: list.length, totalPages: list.length ? 1 : 0 } : { totalElements: list?.totalElements || 0, totalPages: list?.totalPages || 0 });
+    setError('');
+  }, { enabled: !loading, scope: JSON.stringify([appliedSubjectId, page, size]) });
   return {
     rows,
     pagination,

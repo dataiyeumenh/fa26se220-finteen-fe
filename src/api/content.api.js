@@ -8,6 +8,7 @@ import { auth } from "./auth.api.js";
 import { personalizationApi } from "./personalization.api.js";
 
 let currentRelease = null;
+let pendingRelease = null;
 
 async function getJson(path) {
   let response;
@@ -30,12 +31,16 @@ async function getJson(path) {
   return data.result;
 }
 
-export function getCurrentRelease() {
-  currentRelease ??= getJson("/api/content/current").catch((error) => {
-    currentRelease = null;
+export function getCurrentRelease({ force = false } = {}) {
+  if (pendingRelease) return pendingRelease;
+  if (!force && currentRelease) return currentRelease;
+  const request = getJson('/api/content/current').catch(error => {
+    if (currentRelease === request) currentRelease = null;
     throw error;
-  });
-  return currentRelease;
+  }).finally(() => { if (pendingRelease === request) pendingRelease = null; });
+  currentRelease = request;
+  pendingRelease = request;
+  return request;
 }
 
 export async function getChapterContent(code) {

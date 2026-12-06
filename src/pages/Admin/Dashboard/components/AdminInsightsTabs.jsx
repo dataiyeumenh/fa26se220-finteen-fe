@@ -1,3 +1,4 @@
+import { useAutoRefresh } from '../../../../hooks/useAutoRefresh.js';
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   BadgeDollarSign,
@@ -150,6 +151,16 @@ export function AdminTransactionsTab({ initialQuery = "" }) {
       .finally(() => { if (active) setStatsLoading(false); });
     return () => { active = false; };
   }, [applied.from, applied.to, refreshVersion]);
+  useAutoRefresh(async ({ isCurrent }) => {
+    const [list, summary, latestDetail] = await Promise.all([
+      api.listAdminTransactions({ ...applied, page: pageIndex, size: 20 }),
+      api.getAdminTransactionStats({ from: applied.from, to: applied.to }),
+      detail ? api.getAdminTransaction(detail.orderCode) : Promise.resolve(null),
+    ]);
+    if (!isCurrent()) return;
+    setPage(pageShape(list, pageIndex, 20)); setStats(summary); setError(''); setStatsError('');
+    if (latestDetail) setDetail(current => current ? { ...current, ...latestDetail } : current);
+  }, { enabled: !loading && !statsLoading && !busy, scope: JSON.stringify([applied, pageIndex]) });
   const openDetail = async (row) => {
     setBusy(true); setError("");
     try {
@@ -257,6 +268,15 @@ export function AdminAccountsTab({ onShowTransactions }) {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [applied, pageIndex, pageSize, refreshVersion]);
+  useAutoRefresh(async ({ isCurrent }) => {
+    const [result, latestDetail] = await Promise.all([
+      api.listAdminAccounts({ ...applied, page: pageIndex, size: pageSize }),
+      detail?.account?.id ? api.getAdminAccount(detail.account.id) : Promise.resolve(null),
+    ]);
+    if (!isCurrent()) return;
+    setPage(pageShape(result, pageIndex, pageSize)); setError('');
+    if (latestDetail) setDetail(current => current ? latestDetail : current);
+  }, { enabled: !loading, scope: JSON.stringify([applied, pageIndex, pageSize]) });
   const open = async (id) => {
     setLoading(true); setError("");
     try { setDetail(await api.getAdminAccount(id)); }

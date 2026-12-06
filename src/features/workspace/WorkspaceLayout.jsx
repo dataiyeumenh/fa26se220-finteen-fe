@@ -19,6 +19,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { useWorkspace } from "./useWorkspace";
+import { useAutoRefresh } from '../../hooks/useAutoRefresh.js';
 import { auth } from "../../api/auth.api";
 import { Button } from "@/components/ui/button";
 import { Footer } from "@/components/shared/Footer";
@@ -118,6 +119,13 @@ export default function WorkspaceLayout({ children }) {
       setNotificationsLoading(false);
     }
   }, [notificationsEnabled]);
+  useAutoRefresh(async ({ isCurrent }) => {
+    const result = await notificationsApi.list();
+    if (!isCurrent()) return;
+    setNotifications(Array.isArray(result?.items) ? result.items : []);
+    setUnreadCount(Math.max(0, Number(result?.unreadCount) || 0));
+    setNotificationsError('');
+  }, { enabled: notificationsEnabled && notificationsOpen, interval: 60000, scope: actor?.id });
   useEffect(() => {
     if (learner) void auth.ensureLearnerDashboard().catch(() => {});
     else void auth.ensureEntitlements().catch(() => {});
@@ -132,6 +140,14 @@ export default function WorkspaceLayout({ children }) {
       .catch(() => {});
     return () => { active = false; };
   }, [learner, location.pathname]);
+  useAutoRefresh(async ({ isCurrent }) => {
+    if (learner) {
+      const value = await kidQuizApi.listLearnerQuizzes();
+      if (isCurrent()) setPendingQuizCount(Array.isArray(value?.pending) ? value.pending.length : 0);
+    } else {
+      await Promise.all([auth.refresh(), auth.ensureEntitlements({ force: true })]);
+    }
+  }, { enabled: Boolean(actor) && !location.pathname.endsWith('/play') && !/\/quiz\/[^/]+/.test(location.pathname), interval: 60000, scope: `${actor?.id}:${actor?.role}` });
   useEffect(() => {
     if (learner) return undefined;
     const paths = teacher

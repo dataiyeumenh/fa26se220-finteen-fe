@@ -1,3 +1,4 @@
+import { useAutoRefresh } from '../../../../hooks/useAutoRefresh.js';
 import { useCallback, useEffect, useState } from "react";
 import { teacherQuizApi as auth } from "../api/teacherQuizApi";
 
@@ -86,6 +87,15 @@ export default function useTeacherQuizzes({ requestedQuizId = "", requestedSlotI
     return () => window.clearTimeout(timer);
   }, [message]);
 
+  useAutoRefresh(async ({ isCurrent }) => {
+    const [groupRows, quizRows] = await Promise.all([auth.listGroups(), groupId ? auth.listQuizzes(groupId) : Promise.resolve([])]);
+    if (!isCurrent()) return;
+    const rows = (groupRows || []).filter(item => item.context === 'CLASS');
+    setGroups(rows);
+    setGroupId(old => rows.some(item => item.id === old) ? old : rows[0]?.id || '');
+    setQuizzes(quizRows || []);
+    setError('');
+  }, { enabled: !loading, scope: groupId });
   const refresh = useCallback(
     async (success) => {
       setMessage(success || "");
@@ -211,6 +221,10 @@ export function useTeacherQuizResults(quizId) {
       active = false;
     };
   }, [quizId]);
+  useAutoRefresh(async ({ isCurrent }) => {
+    const value = await auth.getQuizResults(quizId);
+    if (isCurrent()) { setData(value); setError(''); }
+  }, { enabled: Boolean(quizId), scope: quizId });
   const viewSlot = useCallback(async (slotId) => {
     setError("");
     setViewingSlotId(slotId);

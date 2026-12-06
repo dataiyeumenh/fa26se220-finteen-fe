@@ -1,3 +1,4 @@
+import { useAutoRefresh } from '../../../../hooks/useAutoRefresh.js';
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { parentReportsApi as auth } from "../api/parentReportsApi";
 
@@ -10,10 +11,10 @@ export default function useParentReports(options = {}) {
   const [error, setError] = useState("");
   const [warning, setWarning] = useState("");
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    setWarning("");
+  const refresh = useCallback(async ({ silent = false, isCurrent = () => true } = {}) => {
+    if (!silent) setLoading(true);
+    if (!silent) setError("");
+    if (!silent) setWarning("");
     try {
       const groups = ((await auth.listGroups()) || [])
         .filter((group) => group.context === "FAMILY")
@@ -35,6 +36,7 @@ export default function useParentReports(options = {}) {
           };
         }),
       );
+      if (!isCurrent()) return;
       const values = settled
         .filter((item) => item.status === "fulfilled")
         .map((item) => item.value)
@@ -43,6 +45,8 @@ export default function useParentReports(options = {}) {
       const courseUnavailable = values.filter(
         (item) => item.courseUnavailable,
       ).length;
+      setError('');
+      if (!failed && !courseUnavailable) setWarning('');
       if (failed || courseUnavailable)
         setWarning(
           [
@@ -70,11 +74,13 @@ export default function useParentReports(options = {}) {
             : values[0]?.group.id || "",
       );
     } catch (loadError) {
-      setError(loadError.message);
+      if (!silent && isCurrent()) setError(loadError.message);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [requestedGroupId]);
+
+  useAutoRefresh(context => refresh({ ...context, silent: true }), { enabled: !loading });
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect

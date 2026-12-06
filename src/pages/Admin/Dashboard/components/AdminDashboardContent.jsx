@@ -124,6 +124,7 @@ function Notice({ type = "info", children }) {
 }
 
 function PlansTab() {
+  const [editing, setEditing] = useState({});
   const {
     plans,
     loading,
@@ -131,11 +132,12 @@ function PlansTab() {
     notice,
     load,
     save: savePlan,
-  } = useAdminPlans();
+  } = useAdminPlans({ autoRefresh: Object.keys(editing).length === 0 });
   const handleSave = async (event, kind) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    await savePlan(kind, Number(form.get("price")), Number(form.get("addonPrice")));
+    const saved = await savePlan(kind, Number(form.get("price")), Number(form.get("addonPrice")));
+    if (saved) setEditing(current => { const next = { ...current }; delete next[kind]; return next; });
   };
   return (
     <>
@@ -164,6 +166,7 @@ function PlansTab() {
               <form
                 className={`admin-card admin-plan-card ${kind.toLowerCase()}`}
                 key={`${kind}-${plan?.updatedAt || "new"}`}
+                onChangeCapture={() => setEditing(current => ({ ...current, [kind]: true }))}
                 onSubmit={(event) => void handleSave(event, kind)}
               >
                 <div className="admin-card-title">

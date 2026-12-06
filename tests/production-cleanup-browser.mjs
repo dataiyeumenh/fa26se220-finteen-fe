@@ -4,6 +4,7 @@ import { spawn } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
+const autoRefresh = process.argv[2] === "auto-refresh";
 const packQuantity = process.argv[2] === "pack-quantity";
 const archive = process.argv[2] === "archive";
 const endingReport = process.argv[2] === "ending-report";
@@ -14,10 +15,14 @@ const classReport = process.argv[2] === "class-report";
 const authTabs = process.argv[2] === "auth-tabs";
 const confirm = process.argv[2] === "confirm";
 const kidPostTest = process.argv[2] === "kid-post-test";
-const folder = path.resolve(packQuantity ? "output/pack-quantity" : archive ? "output/archive" : kidPostTest ? "output/kid-post-test" : confirm ? "output/confirm" : authTabs ? "output/auth-tabs" : classReport ? "output/class-report" : learnerReport ? "output/learner-report" : parentQuiz ? "output/parent-quiz" : payment ? "output/payment" : endingReport ? "output/ending-report" : "output/pr3");
-const fixture = packQuantity ? "pack-quantity-browser.html" : archive ? "archive-browser.html" : kidPostTest ? "kid-post-test-browser.html" : confirm ? "confirm-browser.html" : authTabs ? "auth-tabs-browser.html" : classReport ? "class-report-browser.html" : learnerReport ? "learner-report-browser.html" : parentQuiz ? "parent-quiz-browser.html" : payment ? "payment-browser.html" : endingReport ? "ending-report-browser.html" : "production-cleanup-browser.html";
+const folder = path.resolve(autoRefresh ? "output/auto-refresh" : packQuantity ? "output/pack-quantity" : archive ? "output/archive" : kidPostTest ? "output/kid-post-test" : confirm ? "output/confirm" : authTabs ? "output/auth-tabs" : classReport ? "output/class-report" : learnerReport ? "output/learner-report" : parentQuiz ? "output/parent-quiz" : payment ? "output/payment" : endingReport ? "output/ending-report" : "output/pr3");
+const fixture = autoRefresh ? "auto-refresh-browser.html" : packQuantity ? "pack-quantity-browser.html" : archive ? "archive-browser.html" : kidPostTest ? "kid-post-test-browser.html" : confirm ? "confirm-browser.html" : authTabs ? "auth-tabs-browser.html" : classReport ? "class-report-browser.html" : learnerReport ? "learner-report-browser.html" : parentQuiz ? "parent-quiz-browser.html" : payment ? "payment-browser.html" : endingReport ? "ending-report-browser.html" : "production-cleanup-browser.html";
 mkdirSync(folder, { recursive: true });
-const server = await createServer({ server: { host: "127.0.0.1", port: 5197, strictPort: true, hmr: false, watch: null } });
+const isolatedCache = autoRefresh || archive ? {
+  cacheDir: path.join(folder, `vite-cache-${process.pid}`),
+  optimizeDeps: { noDiscovery: true, include: ['react', 'react/jsx-runtime', 'react/jsx-dev-runtime', 'react-dom', 'react-dom/client', 'react-router-dom', 'lucide-react', '@radix-ui/react-dialog', '@radix-ui/react-slot', 'class-variance-authority', 'clsx', 'tailwind-merge', 'recharts', 'qrcode'] },
+} : {};
+const server = await createServer({ ...isolatedCache, server: { host: "127.0.0.1", port: 5197, strictPort: true, hmr: false, watch: null } });
 await server.listen();
 try {
   const child = spawn(process.env.BROWSER_EXECUTABLE || "C:/Program Files/Google/Chrome/Application/chrome.exe", [
@@ -28,7 +33,7 @@ try {
   let html = "", stderr = "";
   child.stdout.on("data", (chunk) => { html += chunk; });
   child.stderr.on("data", (chunk) => { stderr += chunk; });
-  const timeout = setTimeout(() => child.kill(), 90000);
+  const timeout = setTimeout(() => child.kill(), autoRefresh || archive ? 180000 : 90000);
   try {
     await new Promise((resolve, reject) => { child.on("error", reject); child.on("exit", (code) => code === 0 ? resolve() : reject(new Error(stderr.slice(-1500)))); });
   } finally {

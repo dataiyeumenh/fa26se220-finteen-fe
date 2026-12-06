@@ -5,7 +5,7 @@ import { renderToString } from "react-dom/server";
 import { createServer } from "vite";
 
 test("shared loading states are accessible and preserve page structure", async () => {
-  const server = await createServer({ server: { middlewareMode: true }, appType: "custom" });
+  const server = await createServer({ optimizeDeps: { noDiscovery: true, include: [] }, server: { middlewareMode: true, hmr: false }, appType: "custom" });
   try {
     const { PageLoader, ContentSkeleton } = await server.ssrLoadModule(
       "/src/components/feedback/LoadingState.jsx",

@@ -1,3 +1,4 @@
+import { useAutoRefresh } from '../../hooks/useAutoRefresh.js';
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { BookOpen, Boxes, Minus, PackageCheck, Plus, RefreshCw, WalletCards } from "lucide-react";
@@ -161,6 +162,19 @@ export function Plans() {
         .catch(() => sessionStorage.removeItem(paymentStorageKey));
     }
   }, [paymentStorageKey]);
+  useAutoRefresh(async ({ isCurrent }) => {
+    const [planRows, quotaRows, historyPages] = await Promise.all([
+      workspaceApi.listPlans(), workspaceApi.getQuota(),
+      Promise.all(Array.from({ length: paymentPage + 1 }, (_, page) => workspaceApi.listPayments({ page, size: 10 }))),
+    ]);
+    if (!isCurrent()) return;
+    setPlans(planRows || []);
+    setQuotas(Array.isArray(quotaRows) ? quotaRows : quotaRows?.items || quotaRows?.quotas || []);
+    const history = historyPages.flatMap(result => Array.isArray(result) ? result : result?.content || []);
+    setPayments(history);
+    const last = historyPages.at(-1);
+    setHasMorePayments((Array.isArray(last) ? last : last?.content || []).length === 10);
+  }, { enabled: !loading && !paymentsLoading && !buying && !payment, scope: paymentStorageKey });
   const buy = async (kind, addon = false, packs = 1) => {
     const normalizedPacks = packCount(packs);
     setBuying(kind);

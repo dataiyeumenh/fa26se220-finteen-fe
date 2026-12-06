@@ -60,7 +60,8 @@ adminDashboardApi.saveArchiveSettings = async body => {
 }
 const realInterval = window.setInterval
 let poll
-window.setInterval = (fn, delay, ...args) => { if (delay === 30000) poll = fn; return realInterval(fn, delay, ...args) }
+const refreshCallbacks = []
+window.setInterval = (fn, delay, ...args) => { if (delay === 30000) { refreshCallbacks.push(fn); poll = () => refreshCallbacks.forEach(update => void update()) } return realInterval(fn, delay, ...args) }
 async function mount(screen = 'due') {
   root.render(<div />); await wait()
   const content = screen === 'admin' ? <div className="admin-shell"><main className="admin-main"><div className="admin-content"><ArchiveSettingsTab /></div></main></div> : <StudioWorkspace actor={actor} />

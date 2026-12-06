@@ -14,7 +14,7 @@ const report = {
 };
 
 test("overview insights adapt actions and attention copy by adult role", async () => {
-  const server = await createServer({ server: { middlewareMode: true }, appType: "custom" });
+  const server = await createServer({ optimizeDeps: { noDiscovery: true, include: [] }, server: { middlewareMode: true, hmr: false }, appType: "custom" });
   try {
     const { default: OverviewInsights } = await server.ssrLoadModule(
       "/src/features/workspace/OverviewInsights.jsx",

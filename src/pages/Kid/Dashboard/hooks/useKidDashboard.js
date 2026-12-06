@@ -1,5 +1,6 @@
+import { useAutoRefresh } from '../../../../hooks/useAutoRefresh.js';
 import { useCallback, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { auth as authSession } from "@/api/auth.api";
 import { useWorkspace } from "@/features/workspace/useWorkspace";
 import { useCurrentRelease } from "../../../../hooks/useCurrentRelease.js";
@@ -12,7 +13,10 @@ export default function useKidDashboard() {
     learnerDashboardError,
   } = useWorkspace();
   const navigate = useNavigate();
-  const release = useCurrentRelease();
+  const { pathname } = useLocation();
+  const autoRefresh = !pathname.endsWith('/play') && !/\/quiz\/[^/]+/.test(pathname);
+  const release = useCurrentRelease({ autoRefresh });
+  useAutoRefresh(() => authSession.ensureLearnerDashboard({ force: true }), { enabled: autoRefresh && actor?.role === 'kid', scope: actor?.id });
   const refresh = useCallback(
     async (force = false) => {
       try {

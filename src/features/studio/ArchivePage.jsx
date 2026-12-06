@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Archive, Music, Package, RefreshCw } from 'lucide-react'
 import { listDueSoon, listArchived, keepItem, restoreItem } from './archiveApi.js'
@@ -19,13 +19,7 @@ export default function ArchivePage({ notify, archiveSummary, refreshArchive }) 
   const reloadList = query.reload
   const { busy, run } = useStudioAction(notify)
   const rows = Array.isArray(query.data) ? query.data : []
-  const restoring = rows.some(item => ['RESTORING', 'ARCHIVING'].includes(item.state))
   const reload = useCallback(() => { reloadList(); refreshArchive() }, [reloadList, refreshArchive])
-  useEffect(() => {
-    if (!restoring) return
-    const timer = setInterval(reload, 30000)
-    return () => clearInterval(timer)
-  }, [restoring, reload])
   const activePage = Math.min(page, Math.max(0, Math.ceil(rows.length / size) - 1))
   const act = async item => {
     await run(() => archived ? restoreItem(item.id) : keepItem(item.id), archived ? 'Đã yêu cầu lấy lại.' : 'Đã giữ lại.')

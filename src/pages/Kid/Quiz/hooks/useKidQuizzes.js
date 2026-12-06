@@ -1,3 +1,4 @@
+import { useAutoRefresh } from '../../../../hooks/useAutoRefresh.js';
 import { useCallback, useEffect, useRef, useState } from "react";
 import { kidQuizApi as auth } from "../api/kidQuizApi";
 import { auth as authSession } from "@/api/auth.api";
@@ -54,6 +55,10 @@ export function useKidQuizzes() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void refresh();
   }, [refresh]);
+  useAutoRefresh(async ({ isCurrent }) => {
+    const value = await auth.listLearnerQuizzes();
+    if (isCurrent()) { setData(value); setError(''); }
+  }, { enabled: !loading });
   return {
     pending: data?.pending || [],
     pendingPostTests: (data?.pending || []).filter((quiz) => quiz?.kind === "POST_TEST"),

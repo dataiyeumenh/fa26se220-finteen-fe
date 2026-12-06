@@ -1,3 +1,4 @@
+import { useAutoRefresh } from '../../../../hooks/useAutoRefresh.js';
 import { useEffect, useId, useState } from "react";
 import { ArrowDownLeft, ArrowRight, ArrowUpRight, BadgeDollarSign, CalendarDays, Check, ChevronRight, RefreshCw, ShieldCheck, UserRound, UserPlus, Users } from "lucide-react";
 import { adminDashboardApi as api } from "../api/adminDashboardApi";
@@ -33,6 +34,11 @@ function RevenueChart({ refreshKey }) {
       .catch(() => { if (active) setResult({ error: "Chưa tải được biểu đồ. Hãy thử làm mới.", loading: false }); });
     return () => { active = false; };
   }, [days, refreshKey, retry]);
+  useAutoRefresh(async ({ isCurrent }) => {
+    const to = new Date(); const from = new Date(to.getTime() - (days - 1) * 86400000);
+    const stats = await api.getAdminTransactionStats({ from: vietnamDateKey(from), to: vietnamDateKey(to) });
+    if (isCurrent()) setResult({ stats, points: revenueSeries(stats, days, to), loading: false });
+  }, { enabled: !result.loading, scope: days });
   const points = result.points || [];
   const selectedPoint = points[selected];
   const min = Math.min(0, ...points.map((point) => point.amount));
@@ -72,6 +78,10 @@ function RecentAccounts({ refreshKey, onNavigate }) {
       .catch(() => { if (active) setState({ error: "Không tải được tài khoản mới trong 7 ngày gần nhất.", loading: false }); });
     return () => { active = false; };
   }, [refreshKey, retry]);
+  useAutoRefresh(async ({ isCurrent }) => {
+    const accounts = await loadRecentAccounts(api, { isActive: isCurrent });
+    if (isCurrent()) setState({ accounts, loading: false });
+  }, { enabled: !state.loading });
   return <section className="saas-panel saas-recent-accounts">
     <div className="saas-panel-heading"><div><h2><UserPlus size={17}/>Tài khoản mới trong 7 ngày{state.accounts && <span className="saas-recent-accounts-count">{number(state.accounts.length)}</span>}</h2><p>Hôm nay và 6 ngày trước · Giờ Việt Nam (GMT+7)</p></div><button className="saas-text-button" onClick={() => onNavigate?.("accounts")}>Quản lý tài khoản<ArrowRight size={15}/></button></div>
     {state.loading ? <div className="saas-empty" role="status">Đang tải tài khoản mới…</div> : state.error ? <div className="saas-empty" role="alert">{state.error}<button className="saas-text-button" onClick={() => setRetry((value) => value + 1)}>Thử lại</button></div> : state.accounts.length ? <>
@@ -104,6 +114,10 @@ export default function AdminOverview({ onNavigate }) {
     }).catch((error) => { if (active) setState({ error: error?.message || "Không tải được tổng quan quản trị.", loading: false }); });
     return () => { active = false; };
   }, [refreshKey]);
+  useAutoRefresh(async ({ isCurrent }) => {
+    const data = await api.getAdminDashboard();
+    if (isCurrent()) setState({ data, loading: false, updatedAt: new Date() });
+  }, { enabled: !state.loading });
   const refresh = () => { setState({ loading: true }); setRefreshKey((value) => value + 1); };
   const { data, loading, error, updatedAt } = state;
   const cards = data ? [

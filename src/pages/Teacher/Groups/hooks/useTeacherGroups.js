@@ -1,3 +1,4 @@
+import { useAutoRefresh } from '../../../../hooks/useAutoRefresh.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { teacherGroupsApi as auth } from "../api/teacherGroupsApi";
 import { withGroupConsent } from "../api/withGroupConsent.js";
@@ -20,17 +21,17 @@ export default function useTeacherGroups({ requestedGroupId = "" } = {}) {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  const refresh = useCallback(async (groupId = selectedGroupRef.current) => {
+  const refresh = useCallback(async (groupId = selectedGroupRef.current, { silent = false, isCurrent = () => true } = {}) => {
     selectedGroupRef.current = groupId;
     const request = ++requestRef.current;
-    setLoading(true);
-    setError("");
+    if (!silent) setLoading(true);
+    if (!silent) setError("");
     try {
       const [groupResult, quotaResult] = await Promise.allSettled([
         auth.listGroups(),
         auth.getQuota(),
       ]);
-      if (request !== requestRef.current) return;
+      if (!isCurrent() || request !== requestRef.current) return;
       if (groupResult.status === "rejected") throw groupResult.reason;
       const groupRows = groupResult.value;
       const quotaRows = quotaResult.status === "fulfilled" ? quotaResult.value : null;
@@ -39,17 +40,15 @@ export default function useTeacherGroups({ requestedGroupId = "" } = {}) {
       );
       const quotaList = Array.isArray(quotaRows) ? quotaRows : quotaRows?.items || quotaRows?.quotas || [];
       const teacherQuota = quotaList.find((item) => item.context === "CLASS" || item.plan === "TEACHER") || null;
-      setQuota(teacherQuota);
       const openGroup = classGroups.find((item) => item.id === groupId)
         || classGroups.find((item) => !item.closedAt)
         || classGroups[0]
         || null;
-      selectedGroupRef.current = openGroup?.id || "";
-      setGroups(classGroups);
-      setGroup(openGroup);
-      setSlots([]);
-      setCapacity(null);
       if (!openGroup) {
+        selectedGroupRef.current = '';
+        setQuota(teacherQuota);
+        setGroups(classGroups);
+        setGroup(null);
         setSlots([]);
         setCapacity(null);
         return;
@@ -58,8 +57,12 @@ export default function useTeacherGroups({ requestedGroupId = "" } = {}) {
         auth.listGroupSlots(openGroup.id),
         openGroup.closedAt ? Promise.resolve(null) : auth.groupCapacity(openGroup.id),
       ]);
-      if (request !== requestRef.current) return;
+      if (!isCurrent() || request !== requestRef.current) return;
       if (slotResult.status === "rejected") throw slotResult.reason;
+      selectedGroupRef.current = openGroup.id;
+      setQuota(teacherQuota);
+      setGroups(classGroups);
+      setGroup(openGroup);
       setSlots(slotResult.value || []);
       setCapacity(capacityResult.status === "fulfilled" && capacityResult.value != null
         ? capacityFree(capacityResult.value) : null);
@@ -67,11 +70,13 @@ export default function useTeacherGroups({ requestedGroupId = "" } = {}) {
         setError("Chưa tải được số slot khả dụng. Danh sách học sinh vẫn được giữ; vui lòng làm mới để thử lại.");
       }
     } catch (loadError) {
-      if (request === requestRef.current) setError(errorMessage(loadError));
+      if (!silent && isCurrent() && request === requestRef.current) setError(errorMessage(loadError));
     } finally {
-      if (request === requestRef.current) setLoading(false);
+      if (!silent && request === requestRef.current) setLoading(false);
     }
   }, []);
+
+  useAutoRefresh(context => refresh(undefined, { ...context, silent: true }), { enabled: !loading, scope: group?.id });
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect

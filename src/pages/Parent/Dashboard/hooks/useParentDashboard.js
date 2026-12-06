@@ -1,3 +1,4 @@
+import { useAutoRefresh } from '../../../../hooks/useAutoRefresh.js';
 import { useCallback, useEffect, useState } from "react";
 import { parentDashboardApi as auth } from "../api/parentDashboardApi";
 
@@ -6,9 +7,9 @@ export default function useParentDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const refetch = useCallback(async () => {
-    setLoading(true);
-    setError("");
+  const refetch = useCallback(async ({ silent = false, isCurrent = () => true } = {}) => {
+    if (!silent) setLoading(true);
+    if (!silent) setError("");
     try {
       const [groupResult, quotaResult] = await Promise.allSettled([
         auth.listGroups(),
@@ -25,16 +26,19 @@ export default function useParentDashboard() {
         );
       const group = groups[0] || null;
       const report = group ? await auth.getGroupReport(group.id) : null;
+      if (!isCurrent()) return;
       setDashboard({ group, report, groupCount: groups.length, quota });
       if (quotaResult.status === "rejected") {
         setError("Chưa tải được số slot khả dụng. Vui lòng thử làm mới.");
-      }
+      } else setError('');
     } catch (loadError) {
-      setError(loadError.message);
+      if (!silent && isCurrent()) setError(loadError.message);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
+
+  useAutoRefresh(context => refetch({ ...context, silent: true }), { enabled: !loading });
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect

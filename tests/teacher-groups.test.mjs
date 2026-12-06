@@ -16,10 +16,10 @@ function harness(api, requestedGroupId = "") {
     if (!(index in values)) values[index] = { current: initial };
     return values[index];
   };
-  const make = new Function("useCallback", "useEffect", "useMemo", "useRef", "useState", "auth", "withGroupConsent", "errorMessage",
+  const make = new Function("useCallback", "useEffect", "useMemo", "useRef", "useState", "auth", "withGroupConsent", "errorMessage", "useAutoRefresh",
     source.replace(/^import .*;\r?\n/gm, "").replace("export default function", "function") + "\nreturn useTeacherGroups;");
   const hook = make((callback) => callback, () => {}, (callback) => callback(), useRef, useState, api,
-    async (_api, _group, action) => action(), (error) => error.message);
+    async (_api, _group, action) => action(), (error) => error.message, () => {});
   return () => { cursor = 0; return hook({ requestedGroupId }); };
 }
 

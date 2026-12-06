@@ -1,3 +1,4 @@
+import { useAutoRefresh } from '../../../../hooks/useAutoRefresh.js';
 import { Copy, ExternalLink, Pencil, Plus, RefreshCw, Trash2, Upload } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import QuestionFileImport from "@/components/public/QuestionFileImport.jsx";
@@ -45,6 +46,13 @@ export default function MyQuestionBank({ shared = false }) {
     void load();
   }, [load]);
 
+  useAutoRefresh(async ({ isCurrent }) => {
+    const value = await (shared ? teacherQuizApi.listQuestions() : teacherQuizApi.listMyQuestions());
+    if (!isCurrent()) return;
+    const items = Array.isArray(value) ? value : value?.items;
+    setRows(Array.isArray(items) ? items : []);
+    setError('');
+  }, { enabled: !loading && !editor && !importing && !deleting, scope: shared });
   const save = async (question) => {
     setError("");
     try {

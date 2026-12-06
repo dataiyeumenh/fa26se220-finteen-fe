@@ -1,3 +1,4 @@
+import { useAutoRefresh } from '../../../../hooks/useAutoRefresh.js';
 import { useEffect, useState } from "react";
 import { useWorkspace } from "@/features/workspace/useWorkspace";
 import { kidDashboardApi } from "../api/kidDashboardApi.js";
@@ -37,6 +38,15 @@ export function useKidPlayState({ enabled = true, refreshKey = null } = {}) {
     return () => { active = false; };
   }, [code, enabled, key]);
 
+  useAutoRefresh(async ({ isCurrent }) => {
+    const [playState, release] = await Promise.all([kidDashboardApi.getPlayState(), getCurrentRelease({ force: true })]);
+    if (!Array.isArray(release?.chapters)) throw new Error('Không tải được danh sách chương.');
+    const numbers = release.chapters.map(chapter => chapter.chapterNumber);
+    const state = { ...playState, totalChapters: numbers.length ? Math.max(...numbers) : 0,
+      chaptersDone: Array.isArray(playState?.chaptersDone) ? playState.chaptersDone.filter(id => numbers.includes(Number(id))) : playState?.chaptersDone };
+    if (!isJourneyPlayState(state)) throw new Error('Dữ liệu tiến trình chưa hợp lệ.');
+    if (isCurrent()) setResult({ key, state, chapters: release.chapters, error: '' });
+  }, { enabled: enabled && Boolean(code) && refreshKey === null && result.key === key, scope: key });
   const current = enabled && Boolean(code) && result.key === key;
   return {
     state: current ? result.state : null,
