@@ -5,6 +5,8 @@ import { Modal } from "@/features/workspace/ui";
 import { useKidQuiz } from "./hooks/useKidQuizzes";
 import { ContentSkeleton } from "@/components/feedback/LoadingState";
 
+import { quizDeadline, timestamp, remainingQuizSeconds } from "@/features/workspace/quizTiming.js";
+
 const formatRemainingTime = (seconds) => {
   const safeSeconds = Math.max(0, Number(seconds) || 0);
   const hours = Math.floor(safeSeconds / 3600);
@@ -25,6 +27,8 @@ export default function KidQuizTake() {
   const [autoSubmitting, setAutoSubmitting] = useState(false);
   const submitRef = useRef(submit);
   const autoSubmittedRef = useRef(false);
+  const retryAfterRef = useRef(0);
+  const effectiveDeadline = quizDeadline(quiz, attempt);
   const resultTotal = Number(result?.totalQuestions ?? result?.total ?? quiz?.questions?.length) || quiz?.questions?.length || 0;
   const resultAnswers = result?.review || result?.paper || result?.answers || result?.results || result?.questionResults || [];
   const reviewAnswers = quiz?.questions?.map((question, index) => {
@@ -50,34 +54,43 @@ export default function KidQuizTake() {
   }, [submit]);
 
   useEffect(() => {
-    const deadlineMs = new Date(attempt?.deadlineAt).getTime();
-    if (quiz?.mode !== "TEST" || !Number.isFinite(deadlineMs) || result) {
+    const deadlineMs = effectiveDeadline;
+    if (quiz?.mode !== "TEST" || deadlineMs == null || result) {
       return undefined;
     }
 
-    const serverNowMs = new Date(attempt?.serverNow).getTime();
+    const serverNowMs = timestamp(attempt?.serverNow);
     const localDeadlineMs = Number.isFinite(serverNowMs)
-      ? Date.now() + Math.max(0, deadlineMs - serverNowMs)
+      ? (attempt.receivedAt ?? Date.now()) + (deadlineMs - serverNowMs)
       : deadlineMs;
 
     const tick = () => {
-      const nextSeconds = Math.max(0, Math.ceil((localDeadlineMs - Date.now()) / 1000));
+      const nextSeconds = remainingQuizSeconds(localDeadlineMs, Date.now());
       setRemainingSeconds(nextSeconds);
-      if (nextSeconds === 0 && !autoSubmittedRef.current) {
+      if (nextSeconds === 0 && !autoSubmittedRef.current && Date.now() >= retryAfterRef.current) {
         autoSubmittedRef.current = true;
         setConfirmSubmit(false);
         setAutoSubmitting(true);
-        void Promise.resolve(submitRef.current({ allowUnsaved: true })).finally(() => setAutoSubmitting(false));
+        void Promise.resolve(submitRef.current({ allowUnsaved: true })).then((success) => {
+          if (!success) {
+            retryAfterRef.current = Date.now() + 5000;
+            autoSubmittedRef.current = false;
+          }
+        }).finally(() => setAutoSubmitting(false));
       }
     };
 
     const initialTick = window.setTimeout(tick, 0);
     const timer = window.setInterval(tick, 1000);
+    window.addEventListener("online", tick);
+    window.addEventListener("focus", tick);
     return () => {
+      window.removeEventListener("online", tick);
+      window.removeEventListener("focus", tick);
       window.clearTimeout(initialTick);
       window.clearInterval(timer);
     };
-  }, [attempt?.attemptId, attempt?.id, attempt?.deadlineAt, attempt?.serverNow, quiz?.mode, result]);
+  }, [attempt?.attemptId, attempt?.id, effectiveDeadline, attempt?.serverNow, attempt?.receivedAt, quiz?.mode, result]);
 
   const timeExpired = quiz?.mode === "TEST" && remainingSeconds === 0;
   if (error && !quiz)
@@ -99,7 +112,8 @@ export default function KidQuizTake() {
           <Link to="/dashboard/kid/quiz">← Danh sách Quiz</Link>
           <h1>{quiz.title || "Bài Quiz"}</h1>
           <p>{quiz.questions.length} câu · {quiz.mode === "PRACTICE" ? "chế độ luyện tập" : quiz.mode === "TEST" ? "chế độ kiểm tra, làm một lần" : "chỉ được nộp một lần"}</p>
-          {attempt?.deadlineAt && !Number.isNaN(new Date(attempt.deadlineAt).getTime()) && <p className="ws-pill">Hạn phiên làm bài: {new Date(attempt.deadlineAt).toLocaleString("vi-VN")} · Rời trang {leaveCount} lần</p>}
+          {effectiveDeadline != null && <p className="ws-pill">Hạn phiên làm bài: {new Date(effectiveDeadline).toLocaleString("vi-VN")} · Rời trang {leaveCount} lần</p>}
+          {quiz.mode === "TEST" && !result && <p>Bài tự nộp khi hết thời gian làm bài hoặc đến hạn nộp, tùy mốc nào đến trước.</p>}
         </div>
         {quiz.mode === "TEST" && remainingSeconds != null && (
           <div className={`ws-quiz-timer${remainingSeconds <= 60 ? " is-urgent" : ""}`} role="timer" aria-live={remainingSeconds <= 60 ? "polite" : "off"}>

@@ -74,6 +74,7 @@ export function ActionForm({
   children,
   submit = "Lưu thay đổi",
   submitTone = "primary",
+  submitDisabled = false,
   noValidate = false,
 }) {
   const [error, setError] = useState("");
@@ -101,7 +102,7 @@ export function ActionForm({
     >
       {children}
       <Notice text={error} />
-      <button className={`ws-btn ${submitTone}`} disabled={busy} aria-busy={busy}>
+      <button className={`ws-btn ${submitTone}`} disabled={busy || submitDisabled} aria-busy={busy}>
         {busy && <LoaderCircle className="ft-action-spinner" aria-hidden="true" />}
         {busy ? "Đang xử lý…" : submit}
       </button>

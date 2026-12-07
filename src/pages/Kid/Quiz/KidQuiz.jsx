@@ -1,4 +1,6 @@
 import { CheckCircle2, ClipboardList, RefreshCw } from "lucide-react";
+import { useEffect, useState } from "react";
+import { isQuizOverdue, quizDurationSeconds, remainingQuizSeconds, timestamp } from "@/features/workspace/quizTiming.js";
 import { Link } from "react-router-dom";
 import { Empty, Heading } from "@/features/workspace/ui";
 import { useWorkspace } from "@/features/workspace/useWorkspace";
@@ -21,6 +23,11 @@ const questionCountLabel = (quiz) => {
 export default function KidQuiz() {
   const { actor } = useWorkspace();
   const { pending, pendingPostTests, completed, loading, error, refresh } = useKidQuizzes();
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
   const familyChild = actor?.learnerRole === "child" || actor?.plan === "parent";
   return (
     <div className="ws-kid-quiz">
@@ -68,7 +75,10 @@ export default function KidQuiz() {
                     </span>
                     <h3>{quiz.title || "Bài Quiz"}</h3>
                     <p>{questionCountLabel(quiz)}</p>
-                    {quiz.overdue ? (
+                    <p className="ws-kid-quiz-card-due">{quiz.dueAt ? `Hạn nộp: ${new Date(quiz.dueAt).toLocaleString("vi-VN")}` : null}</p>
+                    <p className="ws-kid-quiz-card-duration">{quiz.mode === "TEST" ? <>Thời lượng tối đa: {quizDurationSeconds(quiz) ? quizDurationSeconds(quiz) / 60 + " phút" : "Theo đề kiểm tra"}. Bài tự nộp khi hết giờ hoặc đến hạn nộp.</> : null}</p>
+                    <p className="ws-kid-quiz-card-available" role={quiz.mode === "TEST" ? "status" : undefined}>{quiz.mode === "TEST" && !isQuizOverdue(quiz, now) && Number.isFinite(timestamp(quiz.dueAt)) ? <>Nếu bắt đầu bây giờ, em có tối đa {Math.ceil(Math.min(quizDurationSeconds(quiz) ?? Infinity, remainingQuizSeconds(timestamp(quiz.dueAt), now)) / 60)} phút; thời gian còn lại được tính bằng đồng hồ trong bài.</> : null}</p>
+                    {isQuizOverdue(quiz, now) ? (
                       <button className="ws-btn" disabled>
                         Đã quá hạn
                       </button>
@@ -104,7 +114,7 @@ export default function KidQuiz() {
                       {quiz.mode === "PRACTICE" && quiz.bestScore != null && <p>Điểm cao nhất: {scoreOnTen(quiz.bestScore, quizTotal(quiz))}</p>}
                     </div>
                     {quiz.mode === "PRACTICE" && <div className="ws-kid-completed-actions">
-                      {canRetryPractice(quiz)
+                      {canRetryPractice(quiz) && !isQuizOverdue(quiz, now)
                         ? <Link className="ws-btn primary" to={`/dashboard/kid/quiz/${quiz.id}`} state={{ quiz }} >Làm lại</Link>
                         : <span className="ws-pill">Đã hết hạn luyện tập</span>}
                     </div>}

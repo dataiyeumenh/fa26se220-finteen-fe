@@ -675,6 +675,8 @@
 }
 .ws-kid-quiz-card {
   display: grid;
+  grid-row: span 7;
+  grid-template-rows: subgrid;
   align-content: start;
   gap: 13px;
   padding: 22px;
@@ -726,6 +728,35 @@
 }
 .ws-kid-quiz-card > .ws-btn {
   width: 100%;
+  align-self: end;
+}
+.ws-kid-quiz-card > p {
+  min-height: 1.5em;
+}
+.ws-quiz-attempt-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+  padding: 16px;
+  border: 1px solid #e3e8f0;
+  border-radius: 12px;
+  background: #f8faff;
+}
+.ws-quiz-attempt-stats div {
+  display: grid;
+  gap: 6px;
+}
+.ws-quiz-attempt-time {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ws-quiz-results-table.is-teacher-results table {
+  min-width: 860px;
+  table-layout: auto;
+}
+.ws-quiz-results-table.is-teacher-results td small {
+  display: block;
+  margin-top: 4px;
 }
 .ws-kid-quiz-completed {
   display: grid;
