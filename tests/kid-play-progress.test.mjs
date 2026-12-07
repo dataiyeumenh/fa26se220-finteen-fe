@@ -231,13 +231,13 @@ test('accepted chapter progress cannot be restored by checkpoint effects or page
 
 test('background dashboard refresh keeps the game mounted while initial loads still wait', async () => {
   const source = await fs.readFile(new URL('../src/pages/Kid/Dashboard/hooks/useKidDashboard.js', import.meta.url), 'utf8');
-  const createHook = new Function('useCallback', 'useEffect', 'useNavigate', 'authSession', 'useWorkspace', 'useCurrentRelease',
+  const createHook = new Function('useCallback', 'useEffect', 'useNavigate', 'authSession', 'useWorkspace', 'useCurrentRelease', 'useAutoRefresh', 'useLocation',
     source.replace(/^import .*;\r?\n/gm, '').replace('export default function', 'function') + '\nreturn useKidDashboard;');
   let workspace = { learnerDashboard: null, learnerDashboardLoading: true };
   let release = { chapters: [], loading: false };
   const useKidDashboard = createHook(
     callback => callback, () => {}, () => () => {}, {}, () => workspace,
-    () => release,
+    () => release, () => {}, () => ({ pathname: "/dashboard/kid" }),
   );
   assert.equal(useKidDashboard().loading, true, 'Initial dashboard fetch should wait');
   workspace = { learnerDashboard: { progress: { completedChapters: 4 } }, learnerDashboardLoading: true };
@@ -256,7 +256,7 @@ test('dashboard waits for pending chapter results before loading progress', asyn
   const pending = new Promise((resolve) => { finishFlush = resolve; });
   const state = { chaptersDone: [1, 2], totalChapters: 8, attemptIndex: 1 };
   const releasedChapters = Array.from({ length: 9 }, (_, i) => ({ chapterNumber: i + 1, title: `Published ${i + 1}` }));
-  const createHook = new Function('useEffect', 'useState', 'useWorkspace', 'kidDashboardApi', 'isJourneyPlayState', 'flushPendingBatches', 'getCurrentRelease',
+  const createHook = new Function('useEffect', 'useState', 'useWorkspace', 'kidDashboardApi', 'isJourneyPlayState', 'flushPendingBatches', 'getCurrentRelease', 'useAutoRefresh',
     source.replace(/^import .*;\r?\n/gm, '').replace('export function', 'function') + '\nreturn useKidPlayState;');
   const useKidPlayState = createHook(
     (callback) => { effect = callback; },
@@ -265,7 +265,7 @@ test('dashboard waits for pending chapter results before loading progress', asyn
     { getPlayState: async () => { stateRequests++; return state; } },
     isJourneyPlayState,
     async (code) => { assert.equal(code, 'learner-a'); await pending; },
-    async () => ({ chapters: releasedChapters }),
+    async () => ({ chapters: releasedChapters }), () => {},
   );
   assert.equal(useKidPlayState().loading, true);
   const cleanup = effect();
@@ -282,7 +282,7 @@ test('dashboard waits for pending chapter results before loading progress', asyn
 
 test('release changes discard removed completions and use the highest published chapter number', async () => {
   const source = await fs.readFile(new URL('../src/pages/Kid/Dashboard/hooks/useKidPlayState.js', import.meta.url), 'utf8');
-  const createHook = new Function('useEffect', 'useState', 'useWorkspace', 'kidDashboardApi', 'isJourneyPlayState', 'flushPendingBatches', 'getCurrentRelease',
+  const createHook = new Function('useEffect', 'useState', 'useWorkspace', 'kidDashboardApi', 'isJourneyPlayState', 'flushPendingBatches', 'getCurrentRelease', 'useAutoRefresh',
     source.replace(/^import .*;\r?\n/gm, '').replace('export function', 'function') + '\nreturn useKidPlayState;');
   for (const { numbers, playState, expectedDone, total, playable } of [
     { numbers: [1, 2, 3, 4, 5, 6, 7, 8], playState: { chaptersDone: [1, '9'], continueChapter: 2 }, expectedDone: [1], total: 8, playable: 2 },
@@ -300,7 +300,7 @@ test('release changes discard removed completions and use the highest published 
       { getPlayState: async () => playState },
       isJourneyPlayState,
       async () => {},
-      async () => ({ chapters }),
+      async () => ({ chapters }), () => {},
     );
     useKidPlayState();
     const cleanup = effect();

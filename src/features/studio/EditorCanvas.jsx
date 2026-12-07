@@ -34,7 +34,7 @@ import ConditionalFlow from "./ConditionalFlow";
 import { ChoicePanel, InspectPanel } from "./ScenePanels";
 import { CharacterPersonalization, PersonalizationControls } from "./PersonalizationPanel";
 import { backgroundAppearanceDefinition, CATALOG, labelText, patchChoiceText, patchInspect, personalizedScenePatch, previewPersonalization, VOICES } from './variantOps.js';
-import { sceneReadText, sceneVoicePlayback, uploadedVoiceKey } from './sceneVoice.js';
+import { defaultSceneVoice, sceneReadText, sceneVoicePlayback, uploadedVoiceKey } from './sceneVoice.js';
 import TargetButton from './SceneTargetButton';
 import {
   TYPE_LABEL,
@@ -86,10 +86,11 @@ function VoicePreview({ scene, status }) {
   </small>;
 }
 
-function VoiceFields({ scene, update, status, write, busy, showProfile, onUpload, recordingDisabled, recordingScopeLabel, hasOwnRecording = true }) {
+function VoiceFields({ scene, update, status, defaultVoice, write, busy, showProfile, onUpload, recordingDisabled, recordingScopeLabel, hasOwnRecording = true }) {
   const inputRef = useRef(null);
   const uploaded = Boolean(uploadedVoiceKey(scene.voice));
   const canRecord = Boolean(scene.speakerId && sceneReadText(scene).trim());
+  const selectedVoice = (scene.voice !== 'off' && scene.voice) || defaultVoice || '';
   return (
     <div className="scene-voice-fields">
       <label>
@@ -125,8 +126,8 @@ function VoiceFields({ scene, update, status, write, busy, showProfile, onUpload
         {recordingScopeLabel && <small>Bản thu riêng áp dụng cho {recordingScopeLabel.toLocaleLowerCase('vi')}.</small>}
       </div>}
       {showProfile && <label>Giọng đọc
-        <select aria-label="Chọn giọng đọc" disabled={!write || busy} value={scene.voice === 'off' ? '' : scene.voice || ''} onChange={event => update({ voice: event.target.value || undefined })}>
-          <option value="">Mặc định theo nhân vật</option>
+        <select aria-label="Chọn giọng đọc" disabled={!write || busy || scene.voice === 'off'} value={selectedVoice} onChange={event => update({ voice: event.target.value })}>
+          {!selectedVoice && <option value="" disabled>Chưa xác định giọng đọc</option>}
           {uploaded && <option value={scene.voice}>Bản thu tải lên</option>}
           {VOICES.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
         </select>
@@ -480,12 +481,13 @@ export default function EditorCanvas(props) {
   const configureHotspot = () => openDialog({ kind: 'hotspot', background: previewScene.background, buttonText: previewScene.inspect?.buttonText, scopeLabel: inspectScope, scenes: preview.scenes });
   const updateOptionText = (index, text) => update({ options: scene.options.map((option, i) => i === index ? patchChoiceText(option, text, personalizing ? answers.interest : null) : option) });
   const playback = sceneVoicePlayback(previewScene, voice?.items, scenes);
+  const defaultVoice = defaultSceneVoice(previewScene, voice?.items, scenes) || (playback.source !== 'UPLOAD' ? playback.profile : undefined);
   const voiceDimension = Object.entries(scene?.variants || {}).find(([, variant]) => Object.hasOwn(variant, 'voice'))?.[0].split(':')[0] || 'gender';
   const voiceLabel = `${voiceDimension}:${answers[voiceDimension]}`;
   const voiceSection = (typeof previewScene?.text === 'string' || typeof previewScene?.prompt === 'string') && (
     <section className="inspector-group scene-current-voice" aria-labelledby="group-voice">
       <h3 id="group-voice">Giọng đọc</h3>
-      <VoiceFields scene={previewScene} update={updateCurrent} status={playback} write={write} busy={busy} showProfile={personalizing} onUpload={onUploadRecordings ? (files, sceneId) => onUploadRecordings(files, sceneId, personalizing ? { ...answers } : null) : undefined} recordingDisabled={recordingDisabled} recordingScopeLabel={personalizing ? labelText(voiceLabel) : undefined} hasOwnRecording={!personalizing || Boolean(uploadedVoiceKey(scene?.variants?.[voiceLabel]?.voice))} />
+      <VoiceFields scene={previewScene} update={updateCurrent} status={playback} defaultVoice={defaultVoice} write={write} busy={busy} showProfile={personalizing} onUpload={onUploadRecordings ? (files, sceneId) => onUploadRecordings(files, sceneId, personalizing ? { ...answers } : null) : undefined} recordingDisabled={recordingDisabled} recordingScopeLabel={personalizing ? labelText(voiceLabel) : undefined} hasOwnRecording={!personalizing || Boolean(uploadedVoiceKey(scene?.variants?.[voiceLabel]?.voice))} />
       {dirty && <small>Lưu nháp để lưu bản thu đã gắn và trước khi sinh giọng hoặc tải thêm bản thu.</small>}
     </section>
   );

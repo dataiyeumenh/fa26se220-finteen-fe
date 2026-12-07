@@ -1,3 +1,4 @@
+import { useAutoRefresh } from '../../../../hooks/useAutoRefresh.js';
 import { lazy, Suspense, useEffect, useState } from "react";
 import { BookOpenCheck, ChevronDown, ClipboardCheck, Download, MapPinned, Printer, Users } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -73,13 +74,7 @@ function ChapterProgress({ chapter }) {
 }
 
 function ClassChapterReport({ chapter, refreshChapter }) {
-  useEffect(() => {
-    if (!chapter || chapter.comment?.state !== "PREPARING") return undefined;
-    const update = () => { if (document.visibilityState === "visible") void refreshChapter(chapter.chapter.number); };
-    const timer = window.setInterval(update, 60_000);
-    document.addEventListener("visibilitychange", update);
-    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", update); };
-  }, [chapter, refreshChapter]);
+  useAutoRefresh(context => refreshChapter(chapter.chapter.number, { ...context, silent: true }), { enabled: Boolean(chapter), scope: chapter?.chapter?.number });
   if (!chapter) return <section className="ws-card class-report-empty"><strong>Chưa có báo cáo theo chương</strong><p>Khi học sinh bắt đầu học và nộp bài trắc nghiệm, kết quả sẽ xuất hiện tại đây.</p></section>;
   const submitted = Number(chapter.progress?.submitted?.count) || 0;
   const classSize = Number(chapter.classSize) || 0;

@@ -1,3 +1,4 @@
+import { useAutoRefresh } from '../../../hooks/useAutoRefresh.js';
 import { useEffect, useState } from "react";
 import { Eye, RefreshCw } from "lucide-react";
 import { Empty, Heading, Notice } from "../../../features/workspace/ui";
@@ -39,6 +40,14 @@ export default function ParentQuizResults() {
     return () => { active = false; };
   }, [revision]);
 
+  useAutoRefresh(async ({ isCurrent }) => {
+    const groups = (await teacherQuizApi.listGroups()) || [];
+    const rows = await Promise.all(groups.filter(group => group.context === 'FAMILY').map(async group => {
+      const items = await teacherQuizApi.listQuizzes(group.id);
+      return (items || []).filter(quiz => quiz.kind === 'POST_TEST').map(quiz => ({ ...quiz, familyName: group.name }));
+    }));
+    if (isCurrent()) { setQuizzes(rows.flat()); setError(''); }
+  }, { enabled: !loading });
   return <>
     <Heading title="Quản lý Quiz" description="Xem kết quả bài trắc nghiệm sau chương và bài làm của các con trong gia đình.">
       <button className="ws-btn" disabled={loading} onClick={() => setRevision((value) => value + 1)}>

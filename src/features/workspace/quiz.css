@@ -1268,6 +1268,14 @@
 .ws .ws-question-bank-v3 .ws-btn { flex-shrink:0; white-space:nowrap; }
 .ws .ws-question-bank-v3 .ws-btn svg { flex-shrink:0; }
 .ws-bank-head h2 { margin:8px 0 4px; }
+.ws-bank-filters { display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px; margin-top:24px; }
+.ws-bank-filters label { display:grid; gap:7px; flex:1 1 220px; min-width:0; color:#53627b; font-size:13px; font-weight:650; }
+.ws-bank-filters label:first-child { flex-grow:2; }
+.ws-bank-filters input,
+.ws-bank-filters select { box-sizing:border-box; width:100%; min-width:0; min-height:42px; padding:10px 12px; border:1px solid #dce3ef; border-radius:10px; background:#fff; color:#15243b; font:inherit; }
+.ws-bank-filters input:focus-visible,
+.ws-bank-filters select:focus-visible { outline:2px solid var(--page-primary,#6d3be8); outline-offset:2px; }
+.ws-bank-filter-status { margin:12px 0 0; color:#66738a; font-size:13px; }
 .ws-bank-list { display:grid; gap:12px; margin-top:20px; }
 .ws-bank-list>article { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:20px; padding:18px; border:1px solid #e3e7ef; border-radius:14px; background:#fbfcfe; }
 .ws-bank-list>article > div:first-child { min-width:0; overflow-wrap:anywhere; }

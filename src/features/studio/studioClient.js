@@ -70,8 +70,11 @@ const PLAIN_ERRORS = {
   6007: "Bạn đã sửa một chương trong bản này nên không thể tự phát hành. Hãy nhờ một người quản lý khác.",
   6009: "Ảnh đang được nội dung dùng nên không xoá được.",
   6010: "Máy chủ chưa xử lý được ảnh lúc này. Thử lại sau ít phút.",
+  6013: "Mục này đã đổi trạng thái, tải lại danh sách.",
+  6014: "Tính năng đang tắt.",
   8009: "Câu hỏi đã nằm trong đề đã phát nên không đổi được chữ, lựa chọn hay đáp án. Hãy tạo câu mới thay cho câu này.",
 };
 export const formatError = (error) =>
+  ([6011, 6012, 1001].includes(Number(error?.code)) && error?.message) ||
   PLAIN_ERRORS[error?.code] ||
   vietnameseError(error, "Có lỗi không rõ. Thử lại sau.");

@@ -1,3 +1,4 @@
+import { useAutoRefresh } from '../../../hooks/useAutoRefresh.js';
 import { useCallback, useEffect, useState } from "react";
 import { learnerReportApi as auth } from "../api/learnerReportApi";
 
@@ -17,18 +18,20 @@ export default function useLearnerReport(id) {
   const [postTestLoading, setPostTestLoading] = useState("");
   const [postTestError, setPostTestError] = useState("");
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    setError("");
+  const refresh = useCallback(async ({ silent = false, isCurrent = () => true } = {}) => {
+    if (!silent) setLoading(true);
+    if (!silent) setError("");
     try {
       const value = await auth.getSlotReport(id);
-      setReport(value);
+      if (isCurrent()) { setReport(value); setError(''); }
     } catch (loadError) {
-      setError(reportError(loadError));
+      if (!silent && isCurrent()) setError(reportError(loadError));
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [id]);
+
+  useAutoRefresh(context => refresh({ ...context, silent: true }), { enabled: !loading, scope: id });
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -38,11 +41,6 @@ export default function useLearnerReport(id) {
   const isGenerating = report?.chapters?.some((chapter) => chapter?.summary?.status === "GENERATING") ||
     report?.finalReport?.summary?.status === "GENERATING";
 
-  useEffect(() => {
-    if (!isGenerating) return undefined;
-    const timer = window.setInterval(() => void refresh(), 30_000);
-    return () => window.clearInterval(timer);
-  }, [isGenerating, refresh]);
 
   const loadPostTest = useCallback(async (quizId) => {
     if (!quizId || postTestResults[quizId]) return;

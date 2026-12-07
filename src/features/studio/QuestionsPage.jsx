@@ -36,7 +36,7 @@ const MORE_FIELDS = {
   ],
 };
 
-function QuestionForm({ question, notify, onClose, onSaved }) {
+function QuestionForm({ question, defaultChapter, postTest = false, notify, onClose, onSaved }) {
   const [options, setOptions] = useState(question?.options || ["", "", "", ""]);
   const [correctIndex, setCorrectIndex] = useState(question?.correctIndex || 0);
   const { busy, run, error } = useStudioAction(notify);
@@ -48,7 +48,7 @@ function QuestionForm({ question, notify, onClose, onSaved }) {
   };
   return (
     <StudioDialog
-      title={question ? "Sửa câu hỏi" : "Thêm câu hỏi"}
+      title={question?.id ? "Sửa câu hỏi" : postTest ? "Thêm câu hỏi hậu trắc" : "Thêm câu hỏi"}
       onClose={onClose}
       busy={busy}
       wide
@@ -152,14 +152,16 @@ function QuestionForm({ question, notify, onClose, onSaved }) {
           </fieldset>
           <div className="sp-grid-2">
             <label className="sp-field">
-              Chương<small>Để trống nếu là câu dùng chung.</small>
+              Chương<small>{postTest ? "Chương sử dụng câu hỏi hậu trắc này." : "Để trống nếu là câu dùng chung."}</small>
               <input
                 className="sp-input"
                 name="chapter"
                 type="number"
                 min={1}
                 step={1}
-                defaultValue={question?.chapter ?? ""}
+                required={postTest}
+                readOnly={postTest}
+                defaultValue={question?.chapter ?? defaultChapter ?? ""}
               />
             </label>
             <label className="sp-field">
@@ -168,7 +170,7 @@ function QuestionForm({ question, notify, onClose, onSaved }) {
                 className="sp-input"
                 name="pool"
                 required
-                defaultValue={question?.pool ?? "CEE"}
+                defaultValue={question?.pool ?? (postTest ? "FINTEEN_POST" : "CEE")}
               />
             </label>
           </div>
@@ -209,10 +211,13 @@ function QuestionForm({ question, notify, onClose, onSaved }) {
   );
 }
 
-export default function QuestionsPage({
+function QuestionBank({
   notify,
   title = "Kho câu hỏi",
   intro,
+  postTest = false,
+  selectedChapter,
+  navigation,
 }) {
   const [filters, setFilters] = useState({});
   const [editing, setEditing] = useState(undefined);
@@ -225,11 +230,12 @@ export default function QuestionsPage({
     const query = new URLSearchParams(
       Object.entries(filters).filter(([, value]) => value !== ""),
     );
+    if (postTest) query.set("chapter", selectedChapter);
     return studioApi.get(`/api/studio/questions?${query}`);
-  }, [filters]);
+  }, [filters, postTest, selectedChapter]);
   const query = useStudioResource(loader);
   const { busy, run, error, clearError } = useStudioAction(notify);
-  const rows = query.data || [];
+  const rows = (query.data || []).filter((question) => !postTest || Number(question.chapter) === selectedChapter);
   const activeCount = rows.filter((question) => !question.retiredAt).length;
   const poolCount = new Set(
     rows.map((question) => question.pool).filter(Boolean),
@@ -257,23 +263,24 @@ export default function QuestionsPage({
     <>
       <PageHeader
         title={title}
-        intro={intro}
+        intro={postTest ? "Quản lý câu hỏi hậu trắc theo chương: thêm, chỉnh sửa, thay thế hoặc ngừng dùng câu hỏi." : intro}
         actions={
           write && (
             <>
-            <Btn disabled={busy} onClick={() => setImporting(true)}>Nhập từ tệp</Btn>
+            {!postTest && <Btn disabled={busy} onClick={() => setImporting(true)}>Nhập từ tệp</Btn>}
             <Btn
               tone="primary"
               disabled={busy}
               onClick={() => setEditing(null)}
             >
               <Plus size={17} aria-hidden="true" />
-              Thêm câu hỏi
+              {postTest ? "Thêm câu hỏi hậu trắc" : "Thêm câu hỏi"}
             </Btn>
             </>
           )
         }
       />
+      {navigation}
       {!query.loading && !query.error && (
         <section
           className="sp-question-overview"
@@ -300,6 +307,7 @@ export default function QuestionsPage({
         </section>
       )}
       <form
+        key={postTest ? "post-test" : "bank"}
         className="sp-question-filters"
         role="search"
         onSubmit={(event) => {
@@ -312,7 +320,7 @@ export default function QuestionsPage({
           <Search size={18} aria-hidden="true" />
           <input name="q" type="search" placeholder="Tìm nội dung câu hỏi…" />
         </label>
-        <label className="sp-field sp-question-chapter">
+        {postTest ? <input type="hidden" name="chapter" value={selectedChapter} /> : <label className="sp-field sp-question-chapter">
           <span>Chương</span>
           <input
             className="sp-input"
@@ -321,7 +329,7 @@ export default function QuestionsPage({
             min={1}
             placeholder="Tất cả"
           />
-        </label>
+        </label>}
         <details className="sp-more sp-question-more">
           <summary>Lọc nâng cao</summary>
           <div className="sp-question-more-grid">
@@ -360,18 +368,19 @@ export default function QuestionsPage({
           title={
             filtered
               ? "Không có câu hỏi khớp bộ lọc"
-              : "Kho chưa có câu hỏi nào"
+              : postTest ? "Chưa có câu hỏi hậu trắc" : "Kho chưa có câu hỏi nào"
           }
           actions={
             write &&
-            !filtered && (
+            (postTest || !filtered) && (
               <Btn tone="primary" onClick={() => setEditing(null)}>
-                Thêm câu hỏi
+                {postTest ? "Thêm câu hỏi hậu trắc" : "Thêm câu hỏi"}
               </Btn>
             )
           }
         >
-          {filtered
+          {postTest ? "Thêm câu hỏi hậu trắc cho chương này hoặc đổi bộ lọc để xem các câu đã có."
+            : filtered
             ? "Thử từ khoá khác, hoặc xoá bớt điều kiện lọc rồi bấm Lọc."
             : "Câu hỏi thêm vào sẽ dùng được cho bài kiểm tra của giáo viên."}
         </StateBox>
@@ -441,6 +450,7 @@ export default function QuestionsPage({
                         >
                           Chỉnh sửa
                         </Btn>
+                        {postTest && !question.retiredAt && <Btn disabled={busy} onClick={() => setEditing({ ...question, id: undefined, externalId: "", replacesId: question.id })}>Tạo câu thay thế</Btn>}
                         {question.retiredAt ? (
                           <Btn disabled={busy} onClick={() => toggle(question)}>
                             Khôi phục
@@ -486,6 +496,8 @@ export default function QuestionsPage({
         <QuestionForm
           key={editing?.id || "new"}
           question={editing}
+          defaultChapter={postTest ? selectedChapter : undefined}
+          postTest={postTest}
           notify={notify}
           onClose={() => setEditing(undefined)}
           onSaved={() => {
@@ -514,4 +526,48 @@ export default function QuestionsPage({
       )}
     </>
   );
+}
+
+const chapterNumber = chapter => Number(chapter.chapterNumber ?? chapter.code?.replace(/^CH/i, ""));
+const loadPostTestChapters = async () => {
+  const [chapters, questions] = await Promise.all([
+    studioApi.get("/api/studio/chapters"),
+    studioApi.get("/api/studio/questions?includeRetired=true"),
+  ]);
+  return { chapters, questions };
+};
+
+function PostTestsByChapter({ navigation, ...props }) {
+  const [selected, setSelected] = useState(null);
+  const query = useStudioResource(loadPostTestChapters, { autoRefresh: !selected });
+  const write = canWriteLibrary(auth.getSnapshot().actor);
+  if (selected) return <QuestionBank {...props} postTest selectedChapter={chapterNumber(selected)}
+    title={`Hậu trắc chương ${chapterNumber(selected)}${selected.title ? ` — ${selected.title}` : ""}`}
+    navigation={<>{navigation}<div className="sp-post-test-back"><Btn onClick={() => { setSelected(null); query.reload(); }}>← Danh sách chương</Btn></div></>} />;
+  return <>
+    <PageHeader title={props.title || "Kho câu hỏi"} intro="Chọn chương để quản lý các câu hỏi hậu trắc của chương đó." />
+    {navigation}
+    {query.loading ? <StateBox kind="loading">Đang tải hậu trắc theo chương…</StateBox>
+      : query.error ? <StateBox kind="error" title="Chưa tải được hậu trắc theo chương" actions={<Btn onClick={query.reload}>Thử lại</Btn>}>{query.error}</StateBox>
+      : !query.data.chapters.length ? <StateBox title="Chưa có chương nào">Tạo chương trong mục Chương trước khi thêm câu hỏi hậu trắc.</StateBox>
+      : <div className="sp-post-test-chapters" aria-label="Hậu trắc theo chương">
+        {[...query.data.chapters].filter(chapter => Number.isInteger(chapterNumber(chapter)) && chapterNumber(chapter) > 0).sort((a, b) => chapterNumber(a) - chapterNumber(b)).map(chapter => {
+          const questions = query.data.questions.filter(question => Number(question.chapter) === chapterNumber(chapter));
+          const active = questions.filter(question => !question.retiredAt).length;
+          return <article key={chapter.code} className="sp-post-test-chapter">
+            <div><span className="sp-tag">Chương {chapterNumber(chapter)}</span><h2>{chapter.title || chapter.code}</h2><p>{active} câu đang dùng{questions.length > active ? ` · ${questions.length - active} câu đã ngừng dùng` : ""}</p></div>
+            <Btn tone="primary" onClick={() => setSelected(chapter)} aria-label={`${write ? "Chỉnh sửa" : "Xem"} hậu trắc chương ${chapterNumber(chapter)}`}>{write ? "Chỉnh sửa hậu trắc" : "Xem hậu trắc"}</Btn>
+          </article>;
+        })}
+      </div>}
+  </>;
+}
+
+export default function QuestionsPage(props) {
+  const [tab, setTab] = useState("questions");
+  const navigation = <nav className="sp-question-tabs" aria-label="Quản lý câu hỏi">
+    <Btn aria-pressed={tab === "questions"} tone={tab === "questions" ? "primary" : "plain"} onClick={() => setTab("questions")}>Kho câu hỏi</Btn>
+    <Btn aria-pressed={tab === "post-test"} tone={tab === "post-test" ? "primary" : "plain"} onClick={() => setTab("post-test")}>Quiz sau bài kiểm tra</Btn>
+  </nav>;
+  return tab === "post-test" ? <PostTestsByChapter {...props} navigation={navigation} /> : <QuestionBank {...props} navigation={navigation} />;
 }

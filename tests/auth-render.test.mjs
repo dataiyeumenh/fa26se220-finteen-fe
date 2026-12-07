@@ -13,7 +13,7 @@ test("wrong-portal screens never link to or identify the other login portal in e
   };
   globalThis.localStorage = memory();
   globalThis.sessionStorage = memory();
-  const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: "custom" });
+  const server = await createServer({ optimizeDeps: { noDiscovery: true, include: [] }, server: { middlewareMode: true, hmr: false }, appType: "custom" });
   const originalFetch = globalThis.fetch;
   let roles = ["GAME_EDITOR"];
   try {
@@ -50,7 +50,7 @@ test("real accounts render settings and server plans without demo activation or 
   globalThis.sessionStorage = memory();
   globalThis.window = { addEventListener() {} };
   const server = await createServer({
-    server: { middlewareMode: true },
+    optimizeDeps: { noDiscovery: true, include: [] }, server: { middlewareMode: true, hmr: false },
     appType: "custom",
   });
   const originalFetch = globalThis.fetch;
@@ -109,8 +109,9 @@ test("real accounts render settings and server plans without demo activation or 
     assert.match(render(Settings), /name="oldPassword"/);
     assert.match(render(Settings), /Liên kết Google/);
     assert.doesNotMatch(render(Settings), /name="name"/);
-    assert.doesNotMatch(render(Plans), /Kích hoạt gói thử/);
-    assert.match(render(Plans), /Gia đình/);
+    const plansHtml = render(Plans);
+    assert.doesNotMatch(plansHtml, /Kích hoạt gói thử|owned-package-title|Gói đang sử dụng/);
+    assert.match(plansHtml, /Đang tải bảng giá/);
     const googleOnlyHtml = renderToString(React.createElement(AccountSettings, {
       actor: {
         role: "parent",

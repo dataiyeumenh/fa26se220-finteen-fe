@@ -222,20 +222,27 @@ export default function TeacherQuizContent({ quizState }) {
           title={modal.type === "publish" ? "Phát hành đề?" : "Xóa đề nháp?"}
           onClose={() => setModal(null)}
         >
-          <button
-            className={`ws-btn ${modal.type === "delete" ? "danger" : "primary"}`}
-            onClick={() =>
-              void (
-                modal.type === "publish"
-                  ? publishQuiz(modal.quiz.id)
-                  : deleteQuiz(modal.quiz.id)
-              ).then((ok) => {
-                if (ok) setModal(null);
-              })
-            }
-          >
-            Xác nhận
-          </button>
+          <div className="ws-actions">
+            <button
+              className={`ws-btn ${modal.type === "delete" ? "danger" : "primary"}`}
+              onClick={() =>
+                void (
+                  modal.type === "publish"
+                    ? publishQuiz(modal.quiz.id)
+                    : deleteQuiz(modal.quiz.id)
+                ).then((ok) => {
+                  if (ok) setModal(null);
+                })
+              }
+            >
+              Xác nhận
+            </button>
+            {modal.type === "publish" && (
+              <button type="button" className="ws-btn" onClick={() => setModal(null)}>
+                Hủy
+              </button>
+            )}
+          </div>
         </Modal>
       )}
     </>

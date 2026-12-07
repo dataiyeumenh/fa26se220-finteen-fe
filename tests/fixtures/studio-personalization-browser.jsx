@@ -99,6 +99,9 @@ async function run() {
   await click(document.querySelector('[aria-label="Hoàn tác"]'));
   assert(document.querySelector('.stage-frame').style.backgroundImage.includes(saved.scenes[0].background), 'Undo did not restore the base background');
   await click(button('Cá nhân hóa'));
+  const resolvedVoice = document.querySelector('[aria-label="Chọn giọng đọc"]');
+  assert(resolvedVoice.value === 'adam', 'Voice selector does not show the resolved speaker voice');
+  assert(![...resolvedVoice.options].some(option => option.textContent.includes('Mặc định theo nhân vật')), 'Removed default-by-character option remains');
   assert(document.querySelector('.scene-inspector-heading').nextElementSibling === document.querySelector('.scene-inspector-tabs'), 'Tabs are not immediately below the scene heading');
   assert(!document.querySelector('.studio-voice-panel--render'), 'Generation panel opened before clicking generate');
   assert(!document.querySelector('.personalization-playback'), 'Duplicate dialogue/playback summary was not removed');

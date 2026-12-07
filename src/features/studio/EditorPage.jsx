@@ -155,7 +155,7 @@ export default function EditorPage({ notify, code, onNavigationStateChange, save
   const write = canEdit(auth.getSnapshot().actor) && meta?.status !== 'SUBMITTED'
   const pendingForm = Boolean(write && dialog && dialog.kind !== 'play')
   const schemaLoader = useCallback(() => studioApi.get('/api/studio/scene-schema'), [])
-  const schemaQuery = useStudioResource(schemaLoader)
+  const schemaQuery = useStudioResource(schemaLoader, { autoRefresh: false })
 
   useEffect(() => {
     let active = true

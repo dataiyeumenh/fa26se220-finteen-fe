@@ -1,6 +1,7 @@
+import { useAutoRefresh } from '../../hooks/useAutoRefresh.js';
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { BookOpen, Boxes, Check, PackageCheck, RefreshCw, WalletCards } from "lucide-react";
+import { BookOpen, Boxes, Minus, PackageCheck, Plus, RefreshCw, WalletCards } from "lucide-react";
 import { useWorkspace } from "./useWorkspace";
 import { Heading, Empty } from "./ui";
 import AccountSettings from "../auth/AccountSettings";
@@ -17,6 +18,7 @@ const money = (value) =>
     currency: "VND",
     maximumFractionDigits: 0,
   }).format(Number(value || 0));
+const packCount = (value) => Math.min(1000, Math.max(1, Math.floor(Number(value) || 1)));
 const PLAN_COPY = {
   PARENT: {
     name: "Gói Gia đình",
@@ -103,11 +105,8 @@ export function Plans() {
   const [paymentPage, setPaymentPage] = useState(0);
   const [paymentsLoading, setPaymentsLoading] = useState(true);
   const [hasMorePayments, setHasMorePayments] = useState(false);
-  // The package catalogue is account-wide, not limited to the workspace role
-  // currently selected. A parent can still buy the teacher package (and vice
-  // versa), while ownership/add-on controls are decided per package below.
-  const visiblePlans = plans;
-  const visibleOwnedPlans = actor.plans;
+  const workspacePlanKind = { parent: "PARENT", teacher: "TEACHER" }[actor.role];
+  const visiblePlans = plans.filter((plan) => !workspacePlanKind || String(plan.kind).toUpperCase() === workspacePlanKind);
   const ownedPlanRows = visiblePlans.filter((plan) => actor.plans.includes(String(plan.kind).toLowerCase()));
   const availablePlanRows = visiblePlans.filter((plan) => !actor.plans.includes(String(plan.kind).toLowerCase()));
   const addonPlans = ownedPlanRows.filter((plan) => plan.addonPrice != null);
@@ -163,8 +162,21 @@ export function Plans() {
         .catch(() => sessionStorage.removeItem(paymentStorageKey));
     }
   }, [paymentStorageKey]);
+  useAutoRefresh(async ({ isCurrent }) => {
+    const [planRows, quotaRows, historyPages] = await Promise.all([
+      workspaceApi.listPlans(), workspaceApi.getQuota(),
+      Promise.all(Array.from({ length: paymentPage + 1 }, (_, page) => workspaceApi.listPayments({ page, size: 10 }))),
+    ]);
+    if (!isCurrent()) return;
+    setPlans(planRows || []);
+    setQuotas(Array.isArray(quotaRows) ? quotaRows : quotaRows?.items || quotaRows?.quotas || []);
+    const history = historyPages.flatMap(result => Array.isArray(result) ? result : result?.content || []);
+    setPayments(history);
+    const last = historyPages.at(-1);
+    setHasMorePayments((Array.isArray(last) ? last : last?.content || []).length === 10);
+  }, { enabled: !loading && !paymentsLoading && !buying && !payment, scope: paymentStorageKey });
   const buy = async (kind, addon = false, packs = 1) => {
-    const normalizedPacks = Math.max(1, Math.floor(Number(packs) || 1));
+    const normalizedPacks = packCount(packs);
     setBuying(kind);
     setError("");
     try {
@@ -196,26 +208,6 @@ export function Plans() {
           <RefreshCw size={16} /> Làm mới
         </button>
       </Heading>
-      <section className="ws-package-section ws-owned-package-section" aria-labelledby="owned-package-title">
-        <div className="ws-package-section-heading">
-          <span className="ws-package-section-icon"><PackageCheck /></span>
-          <div><span>Tài khoản của bạn</span><h2 id="owned-package-title">Gói đang sử dụng</h2><p>Đây là các gói nền tảng đã được kích hoạt. Gói và pack mở rộng được quản lý riêng để bạn dễ theo dõi.</p></div>
-          {visibleOwnedPlans.length > 0 && <span className="ws-plan-validity">Sử dụng vĩnh viễn</span>}
-        </div>
-        {ownedPlanRows.length ? (
-          <div className={`ws-owned-plan-grid ${ownedPlanRows.length === 1 ? "is-single" : ""}`}>
-            {ownedPlanRows.map((plan) => {
-              const copy = PLAN_COPY[plan.kind] || { name: plan.kind, description: "Gói học tập FinTeen.", benefits: [] };
-              return <article className={`ws-owned-plan-card ws-owned-plan-card--${String(plan.kind).toLowerCase()}`} key={plan.kind}>
-                <div className="ws-owned-plan-card-head"><div><span>Đã kích hoạt</span><h3>{copy.name}</h3></div><span className="ws-owned-plan-check"><Check /></span></div>
-                <p>{copy.description}</p>
-                <ul>{copy.benefits.map((benefit) => <li key={benefit}><Check />{benefit}</li>)}</ul>
-                <footer><span>Quyền sử dụng</span><strong>Vĩnh viễn</strong></footer>
-              </article>;
-            })}
-          </div>
-        ) : <Empty>Tài khoản chưa có Gói Gia đình hoặc Gói Giáo viên. Bạn có thể chọn mua một gói bên dưới.</Empty>}
-      </section>
       {visibleQuotas.length > 0 && (
         <section className="ws-card ws-slot-wallet-section">
           <div className="ws-slot-wallet-heading">
@@ -300,9 +292,11 @@ export function Plans() {
               {addonPlans.map((plan) => {
                 const copy = PLAN_COPY[plan.kind] || { name: plan.kind };
                 const packInput = addonPacks[plan.kind] ?? "1";
-                const packs = Math.max(1, Math.floor(Number(packInput) || 1));
+                const packs = packCount(packInput);
+                const setPacks = (value) => setAddonPacks((current) => ({ ...current, [plan.kind]: String(value) }));
                 const slotsPerPack = Number(plan.addonSlots || 0);
                 const available = plan.addonPrice != null;
+                const quantityDisabled = !available || Boolean(buying);
                 return <article className="ws-card ws-addon-pack-card" key={plan.kind}>
                   <div className="ws-addon-pack-copy">
                     <span className="ws-plan-type">Pack cho {copy.name}</span>
@@ -311,7 +305,14 @@ export function Plans() {
                     <strong>{available ? money(plan.addonPrice) : "Chưa mở bán"}<small>{available ? " / pack" : ""}</small></strong>
                   </div>
                   <div className="ws-addon-pack-order">
-                    <label>Số pack<input type="number" inputMode="numeric" min="1" max="1000" step="1" disabled={!available} value={packInput} onChange={(event) => setAddonPacks((current) => ({ ...current, [plan.kind]: event.target.value }))} onBlur={() => setAddonPacks((current) => ({ ...current, [plan.kind]: String(Math.max(1, Math.floor(Number(current[plan.kind]) || 1))) }))}/></label>
+                    <div className="ws-pack-quantity-row">
+                      <label htmlFor={`pack-quantity-${plan.kind}`}>Số pack</label>
+                      <div className="ws-pack-quantity" role="group" aria-label={`Số pack cho ${copy.name}`}>
+                        <button type="button" aria-label="Giảm số pack" disabled={quantityDisabled || packs <= 1} onClick={() => setPacks(packCount(packs - 1))}><Minus size={16} aria-hidden="true" /></button>
+                        <input id={`pack-quantity-${plan.kind}`} type="number" inputMode="numeric" min="1" max="1000" step="1" disabled={quantityDisabled} value={packInput} onChange={(event) => setPacks(event.target.value)} onBlur={() => setPacks(packs)} />
+                        <button type="button" aria-label="Tăng số pack" disabled={quantityDisabled || packs >= 1000} onClick={() => setPacks(packCount(packs + 1))}><Plus size={16} aria-hidden="true" /></button>
+                      </div>
+                    </div>
                     <div className="ws-addon-pack-summary"><span>Nhận thêm <strong>{slotsPerPack * packs} slot</strong></span><span>Tổng thanh toán <strong>{available ? money(Number(plan.addonPrice) * packs) : "—"}</strong></span></div>
                     <button className="ws-btn primary" disabled={Boolean(buying) || !available} onClick={() => void buy(plan.kind, true, packs)}>{buying === plan.kind ? "Đang tạo đơn…" : available ? `Mua ${packs} pack` : "Chưa mở bán pack"}</button>
                   </div>

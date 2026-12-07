@@ -14,10 +14,11 @@ export function getStudioMenu(actor) {
     ...(manage ? [{ path: '/internal/releases', title: 'Phát hành', icon: 'release', description: 'Đưa các chương đã duyệt vào game. Số bản do hệ thống tự tính.' }] : []),
     ...(manage || review ? [{ path: '/internal/history', title: 'Lịch sử phiên bản', readOnly: !manage, icon: 'history', description: manage ? 'Các bản đã phát hành. Chọn bản game đang dùng, hoặc thu hồi bản có lỗi.' : 'Các bản đã phát hành và bản nào đang chạy trong game.' }] : []),
     { path: '/internal/assets', title: 'Kho tài nguyên', readOnly: !writeLibrary, icon: 'asset', group: 'library', description: writeLibrary ? 'Quản lý ảnh và âm thanh dùng trong các chương. Đặt tên theo nội dung để dễ tìm kiếm.' : 'Tra cứu hình ảnh, nghe âm thanh và sao chép mã tài nguyên dùng trong các chương.' },
+    { path: '/internal/archive', title: 'Sắp cất đi', icon: 'archive', group: 'library', description: 'Tệp và bản phát hành không còn chương nào dùng. Bấm Giữ lại nếu vẫn cần, nếu không hệ thống sẽ cất đi khi hết hạn.' },
     { path: '/internal/questions', title: 'Kho câu hỏi', readOnly: !writeLibrary, icon: 'question', group: 'library', description: writeLibrary ? 'Câu hỏi trắc nghiệm cho bài kiểm tra. Thêm, sửa, ngừng dùng hoặc khôi phục câu hỏi.' : 'Tra cứu nội dung câu hỏi và đáp án để đối chiếu khi duyệt chương.' },
   ]
   const order = manage && !edit && !review
-    ? ['release', 'history', 'chapter', 'asset', 'question']
-    : ['review', 'chapter', 'release', 'history', 'asset', 'question']
+    ? ['release', 'history', 'chapter', 'asset', 'archive', 'question']
+    : ['review', 'chapter', 'release', 'history', 'asset', 'archive', 'question']
   return items.sort((a, b) => order.indexOf(a.icon) - order.indexOf(b.icon))
 }

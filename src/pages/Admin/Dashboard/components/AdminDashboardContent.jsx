@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  Archive,
   BadgeDollarSign,
   BookOpen,
   CheckCircle2,
@@ -12,7 +13,6 @@ import {
   LogOut,
   RefreshCw,
   Save,
-  Search,
   ShieldCheck,
   UserCog,
   UserMinus,
@@ -21,7 +21,6 @@ import {
   X,
 } from "lucide-react";
 import useAdminDashboard, {
-  useAdminAccountSearch,
   useAdminEntitlement,
   useAdminPlans,
   useAdminRoleAccounts,
@@ -31,14 +30,17 @@ import useAdminDashboard, {
 } from "../hooks/useAdminDashboard";
 import "../styles/admin.css";
 import "../styles/admin-modern.css";
+import ArchiveSettingsTab from "./ArchiveSettingsTab";
 import AiKeysPage from "../../../../features/studio/AiKeysPage";
 import ResponsiveSidebar from "@/components/shared/ResponsiveSidebar";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import {
   AdminAccountsTab,
   AdminOverviewTab,
   AdminTransactionsTab,
 } from "./AdminInsightsTabs";
 import AdminToast from "./AdminToast";
+import { GrantPackQuantity, GrantPlanSelect } from "./GrantControls";
 import { adminRoleLabel, planClassName, planLabel } from "../adminLabels";
 
 const PLAN_KINDS = ["PARENT", "TEACHER"];
@@ -55,6 +57,7 @@ const TABS = [
   ["roles", "Phân quyền", UserCog],
   ["role-logs", "Nhật ký phân quyền", History],
   ["grant", "Cấp gói", Gift],
+  ["archive", "Tự dọn tệp", Archive],
   ["ai-keys", "Khóa AI", KeyRound],
 ];
 const ROLE_OPTIONS = [
@@ -121,6 +124,7 @@ function Notice({ type = "info", children }) {
 }
 
 function PlansTab() {
+  const [editing, setEditing] = useState({});
   const {
     plans,
     loading,
@@ -128,11 +132,12 @@ function PlansTab() {
     notice,
     load,
     save: savePlan,
-  } = useAdminPlans();
+  } = useAdminPlans({ autoRefresh: Object.keys(editing).length === 0 });
   const handleSave = async (event, kind) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    await savePlan(kind, Number(form.get("price")), Number(form.get("addonPrice")));
+    const saved = await savePlan(kind, Number(form.get("price")), Number(form.get("addonPrice")));
+    if (saved) setEditing(current => { const next = { ...current }; delete next[kind]; return next; });
   };
   return (
     <>
@@ -161,6 +166,7 @@ function PlansTab() {
               <form
                 className={`admin-card admin-plan-card ${kind.toLowerCase()}`}
                 key={`${kind}-${plan?.updatedAt || "new"}`}
+                onChangeCapture={() => setEditing(current => ({ ...current, [kind]: true }))}
                 onSubmit={(event) => void handleSave(event, kind)}
               >
                 <div className="admin-card-title">
@@ -412,45 +418,6 @@ function TransactionsTab() {
   );
 }
 
-function AccountSearch({ onFound, disabled = false }) {
-  const {
-    loading,
-    error,
-    search: searchAccount,
-  } = useAdminAccountSearch(onFound);
-  const search = async (event) => {
-    event.preventDefault();
-    const email = String(
-      new FormData(event.currentTarget).get("email") || "",
-    ).trim();
-    await searchAccount(email);
-  };
-  return (
-    <div>
-      <form
-        className="admin-account-search"
-        onSubmit={(event) => void search(event)}
-      >
-        <label>
-          Email tài khoản
-          <input
-            name="email"
-            type="email"
-            autoComplete="off"
-            required
-            placeholder="nguoidung@example.com"
-          />
-        </label>
-        <button className="admin-primary" disabled={disabled || loading}>
-          <Search size={17} />
-          {loading ? "Đang tìm…" : "Tìm tài khoản"}
-        </button>
-      </form>
-      <Notice type="error">{error}</Notice>
-    </div>
-  );
-}
-
 function AccountCard({ account }) {
   return (
     <section className="admin-card admin-account-card">
@@ -492,6 +459,7 @@ function InternalAccounts({
   onSelect,
   reloadKey,
   disabled = false,
+  purpose = "roles",
 }) {
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
@@ -515,7 +483,9 @@ function InternalAccounts({
             <h2>Tất cả tài khoản</h2>
             <span>{rows.length}</span>
           </div>
-          <p>Chọn một tài khoản để xem, cấp hoặc thu hồi vai trò.</p>
+          <p>{purpose === "grant"
+            ? "Chọn tài khoản trong danh sách để cấp gói hoặc pack."
+            : "Chọn một tài khoản để xem, cấp hoặc thu hồi vai trò."}</p>
         </div>
         <button
           type="button"
@@ -528,12 +498,13 @@ function InternalAccounts({
         </button>
       </div>
       <Notice type="error">{error}</Notice>
-      {!!rows.length && (
+      {(
         <div className="admin-role-list-toolbar">
           <label>
             Tìm trong danh sách
             <input
               value={search}
+              disabled={disabled}
               onChange={(event) => {
                 setSearch(event.target.value);
                 setPage(0);
@@ -545,6 +516,7 @@ function InternalAccounts({
             Vai trò
             <select
               value={roleFilter}
+              disabled={disabled}
               onChange={(event) => setRoleFilter(event.target.value)}
             >
               <option value="">Tất cả vai trò</option>
@@ -559,6 +531,7 @@ function InternalAccounts({
             <button
               type="button"
               className="admin-secondary compact"
+              disabled={disabled}
               onClick={() => {
                 setSearch("");
                 setRoleFilter("");
@@ -627,10 +600,11 @@ function InternalAccounts({
                     <button
                       type="button"
                       className="admin-secondary compact"
-                      disabled={disabled}
+                      disabled={disabled || loading}
+                      aria-label={`${purpose === "grant" ? "Cấp gói cho" : "Quản lý"} ${row.email}`}
                       onClick={() => onSelect(row)}
                     >
-                      {row.id === selectedId ? "Đang chọn" : "Quản lý"}
+                      {row.id === selectedId ? "Đang chọn" : purpose === "grant" ? "Cấp gói" : "Quản lý"}
                     </button>
                   </td>
                 </tr>
@@ -648,7 +622,7 @@ function InternalAccounts({
       <div className="admin-pagination">
         <button
           className="admin-secondary"
-          disabled={loading || page === 0}
+          disabled={disabled || loading || page === 0}
           onClick={() => setPage((value) => Math.max(0, value - 1))}
         >
           ← Trang trước
@@ -656,7 +630,7 @@ function InternalAccounts({
         <span>Trang {page + 1}</span>
         <button
           className="admin-secondary"
-          disabled={loading || rows.length < size}
+          disabled={disabled || loading || rows.length < size}
           onClick={() => setPage((value) => value + 1)}
         >
           Trang sau →
@@ -1039,7 +1013,20 @@ function RoleLogsTab() {
 }
 
 function GrantTab() {
-  const { account, busy, notice, chooseAccount, grant, grantPack, dismissNotice } = useAdminEntitlement();
+  const { account, busy, notice, listVersion, chooseAccount, grant, grantPack, dismissNotice } = useAdminEntitlement();
+  const [planKind, setPlanKind] = useState("PARENT");
+  const [packKind, setPackKind] = useState("PARENT");
+  const [packInput, setPackInput] = useState("1");
+  const [openPlanSelect, setOpenPlanSelect] = useState(null);
+  const selectedTriggerRef = useRef(null);
+  const selectAccount = (value) => {
+    selectedTriggerRef.current = document.activeElement;
+    setPlanKind("PARENT");
+    setPackKind("PARENT");
+    setPackInput("1");
+    setOpenPlanSelect(null);
+    chooseAccount(value);
+  };
   const submitPlan = async (event) => {
     event.preventDefault();
     if (!account) return;
@@ -1049,7 +1036,10 @@ function GrantTab() {
       kind: form.get("kind"),
       reason: form.get("reason"),
     });
-    if (saved) formElement.reset();
+    if (saved) {
+      formElement.reset();
+      setPlanKind("PARENT");
+    }
   };
   const submitPack = async (event) => {
     event.preventDefault();
@@ -1061,13 +1051,14 @@ function GrantTab() {
       packs: Number(form.get("packs")),
       reason: form.get("reason"),
     });
-    if (saved) formElement.reset();
+    if (saved) {
+      formElement.reset();
+      setPackKind("PARENT");
+      setPackInput("1");
+    }
   };
   return (
     <>
-      {notice?.text && (
-        <AdminToast key={notice.text} message={notice.text} type={notice.type} onClose={dismissNotice}/>
-      )}
       <header className="admin-heading">
         <div>
           <span>HỖ TRỢ TÀI KHOẢN</span>
@@ -1078,9 +1069,38 @@ function GrantTab() {
           </p>
         </div>
       </header>
-      <AccountSearch onFound={chooseAccount} disabled={busy} />
-      {account ? (
-        <>
+      <InternalAccounts
+        selectedId={account?.id}
+        onSelect={selectAccount}
+        reloadKey={listVersion}
+        disabled={busy}
+        purpose="grant"
+      />
+      <Dialog open={Boolean(account)} onOpenChange={(open) => {
+        if (!open && !busy) chooseAccount(null);
+      }}>
+        <DialogContent
+          layout="admin-grant"
+          className="admin-shell admin-grant-dialog"
+          aria-busy={busy}
+          onEscapeKeyDown={(event) => {
+            if (busy || openPlanSelect) event.preventDefault();
+            if (openPlanSelect) setOpenPlanSelect(null);
+          }}
+          onPointerDownOutside={(event) => { if (busy) event.preventDefault(); }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            selectedTriggerRef.current?.focus({ preventScroll: true });
+          }}
+        >
+          <header className="admin-grant-dialog-header">
+            <DialogTitle className="admin-grant-dialog-title">Cấp gói thủ công</DialogTitle>
+            <DialogDescription>Kiểm tra người nhận và ghi rõ lý do trước khi cấp gói hoặc pack.</DialogDescription>
+          </header>
+          {notice?.text && (
+            <AdminToast key={notice.text} message={notice.text} type={notice.type} onClose={dismissNotice}/>
+          )}
+          {account && <section className="admin-grant-dialog-body" aria-label="Cấp gói cho tài khoản đã chọn" key={account.id}>
           <AccountCard account={account} />
           <div className="admin-grant-layout">
             <div className="admin-grant-forms">
@@ -1089,13 +1109,10 @@ function GrantTab() {
                   <span className="admin-form-kicker">GÓI GỐC</span>
                   <h2>Cấp quyền sử dụng vĩnh viễn</h2>
                 </div>
-                <label>
-                  Loại gói
-                  <select name="kind" defaultValue="PARENT">
-                    <option value="PARENT">Phụ huynh</option>
-                    <option value="TEACHER">Giáo viên</option>
-                  </select>
-                </label>
+                <div className="admin-grant-field">
+                  <label htmlFor="grant-plan-kind">Loại gói</label>
+                  <GrantPlanSelect id="grant-plan-kind" value={planKind} onChange={setPlanKind} disabled={busy} open={openPlanSelect === "plan"} onOpenChange={open => setOpenPlanSelect(open ? "plan" : null)}/>
+                </div>
                 <label>Lý do cấp gói<textarea name="reason" required maxLength="255" placeholder="Ví dụ: Tài khoản dùng thử cho buổi demo…"/></label>
                 <button className="admin-primary" disabled={busy}><Gift size={17}/>{busy ? "Đang cấp…" : "Cấp gói vĩnh viễn"}</button>
               </form>
@@ -1105,9 +1122,16 @@ function GrantTab() {
                   <h2>Cấp pack thủ công</h2>
                 </div>
                 <div className="admin-form-row">
-                  <label>Loại gói<select name="kind" defaultValue="PARENT"><option value="PARENT">Phụ huynh (+2 slot/pack)</option><option value="TEACHER">Giáo viên (+20 slot/pack)</option></select></label>
-                  <label>Số pack<input name="packs" type="number" inputMode="numeric" min="1" max="1000" defaultValue="1" required/></label>
+                  <div className="admin-grant-field">
+                    <label htmlFor="grant-pack-kind">Loại gói</label>
+                    <GrantPlanSelect id="grant-pack-kind" value={packKind} onChange={setPackKind} disabled={busy} pack open={openPlanSelect === "pack"} onOpenChange={open => setOpenPlanSelect(open ? "pack" : null)}/>
+                  </div>
+                  <div className="admin-grant-field">
+                    <label htmlFor="grant-pack-count">Số pack</label>
+                    <GrantPackQuantity value={packInput} onChange={setPackInput} disabled={busy}/>
+                  </div>
                 </div>
+                <p className="admin-pack-total" aria-live="polite">{Math.min(1000, Math.max(1, Math.floor(Number(packInput) || 1)))} pack · Thêm {(Math.min(1000, Math.max(1, Math.floor(Number(packInput) || 1))) * (packKind === "TEACHER" ? 20 : 2)).toLocaleString("vi-VN")} chỗ học</p>
                 <label>Lý do cấp pack<textarea name="reason" required maxLength="255" placeholder="Ví dụ: Đền bù sự cố dịch vụ…"/></label>
                 <button className="admin-primary" disabled={busy}><Gift size={17}/>{busy ? "Đang cấp…" : "Xác nhận cấp pack"}</button>
               </form>
@@ -1125,14 +1149,9 @@ function GrantTab() {
               </ul>
             </aside>
           </div>
-        </>
-      ) : (
-        <div className="admin-card admin-account-empty">
-          <Search />
-          <h2>Tìm tài khoản trước khi cấp gói</h2>
-          <p>Bạn không cần nhập hoặc sao chép mã tài khoản thủ công nữa.</p>
-        </div>
-      )}
+          </section>}
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
@@ -1151,6 +1170,8 @@ export default function AdminDashboardContent({ actor }) {
           setTab("transactions");
         }}
       />
+    ) : tab === "archive" && actor?.roles?.includes("ADMIN") ? (
+      <ArchiveSettingsTab />
     ) : tab === "ai-keys" ? (
       <AiKeysPage />
     ) : tab === "transactions" ? (
@@ -1186,7 +1207,7 @@ export default function AdminDashboardContent({ actor }) {
           <Link className="admin-studio-link" to="/internal/chapters">
             <BookOpen size={19} /> Quản lý nội dung
           </Link>
-          {TABS.map(([id, label, Icon]) => (
+          {TABS.filter(([id]) => id !== "archive" || actor?.roles?.includes("ADMIN")).map(([id, label, Icon]) => (
             <button
               key={id}
               className={tab === id ? "active" : ""}
