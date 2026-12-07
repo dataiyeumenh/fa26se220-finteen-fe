@@ -1,13 +1,16 @@
 import { useAutoRefresh } from '../../../../hooks/useAutoRefresh.js';
 import { Copy, ExternalLink, Pencil, Plus, RefreshCw, Trash2, Upload } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import QuestionFileImport from "@/components/public/QuestionFileImport.jsx";
 import { teacherQuizApi } from "../api/teacherQuizApi";
 import { Empty, Modal, Notice } from "@/features/workspace/ui";
 import ConfirmDialog from "@/components/shared/ConfirmDialog";
+import { questionSetCode } from "../questionSets.js";
 
 const blank = () => ({ stem: "", options: ["", ""], correctIndex: 0 });
 const errorText = (error) => error?.message || "Không thể hoàn thành yêu cầu.";
+const searchText = (value) => String(value ?? "").normalize("NFC").toLocaleLowerCase("vi-VN");
+const sourceLabel = (code) => code === "OECD" ? "OECD/INFE" : code === "KHÁC" ? "Khác" : code;
 const normalizeReference = (reference) => {
   if (!reference) return null;
   if (typeof reference === "string") {
@@ -31,6 +34,15 @@ export default function MyQuestionBank({ shared = false }) {
   const [editor, setEditor] = useState(null);
   const [importing, setImporting] = useState(false);
   const [deleting, setDeleting] = useState(null);
+  const [query, setQuery] = useState("");
+  const [sourceCode, setSourceCode] = useState("");
+  const sourceCodes = useMemo(() => [...new Set(rows.map(questionSetCode))].sort(), [rows]);
+  const term = searchText(query.trim());
+  const visibleRows = useMemo(() => rows.map((question, index) => ({ question, index })).filter(({ question }) => {
+    if (!shared) return true;
+    if (sourceCode && questionSetCode(question) !== sourceCode) return false;
+    return searchText(question.stem).includes(term);
+  }), [rows, shared, sourceCode, term]);
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
@@ -69,8 +81,25 @@ export default function MyQuestionBank({ shared = false }) {
       <div className="ws-actions"><button className="ws-btn" onClick={() => void load()}><RefreshCw size={16}/>Làm mới</button>
       {!shared && <><button className="ws-btn" onClick={() => setImporting(true)}><Upload size={16}/>Nhập tệp</button><button className="ws-btn primary" onClick={() => setEditor(blank())}><Plus size={16}/>Thêm câu</button></>}</div>
     </header>
+    {shared && <>
+      <div className="ws-bank-filters">
+        <label>
+          Tìm câu hỏi
+          <input type="search" placeholder="Nhập nội dung câu hỏi cần tìm" value={query} onChange={(event) => setQuery(event.target.value)} />
+        </label>
+        <label>
+          Mã nguồn tham khảo
+          <select value={sourceCode} onChange={(event) => setSourceCode(event.target.value)}>
+            <option value="">Tất cả nguồn</option>
+            {sourceCodes.map((code) => <option key={code} value={code}>{sourceLabel(code)}</option>)}
+          </select>
+        </label>
+        <button type="button" className="ws-btn" disabled={!query && !sourceCode} onClick={() => { setQuery(""); setSourceCode(""); }}>Xóa bộ lọc</button>
+      </div>
+      {!loading && <p className="ws-bank-filter-status" role="status">Hiển thị {visibleRows.length}/{rows.length} câu hỏi</p>}
+    </>}
     <Notice text={error || notice}/>
-    {loading ? <Empty>Đang tải câu hỏi…</Empty> : rows.length ? <div className="ws-bank-list">{rows.map((q, index) => <article key={q.id || index}>
+    {loading ? <Empty>Đang tải câu hỏi…</Empty> : visibleRows.length ? <div className="ws-bank-list">{visibleRows.map(({ question: q, index }) => <article key={q.id || index}>
       <div><small>Câu {index + 1}</small><h3>{q.stem}</h3><ol className="ws-bank-options" type="A">{q.options?.map((option, i) => <li className={i === q.correctIndex ? "correct" : ""} key={i}>
         <span className="ws-bank-option-letter" aria-hidden="true">{String.fromCharCode(65 + i)}</span>
         <span className="ws-bank-option-text">{option}</span>
@@ -78,7 +107,7 @@ export default function MyQuestionBank({ shared = false }) {
       </li>)}</ol>
       {shared && <QuestionReference value={q.reference || q.source}/>}</div>
       <div className="ws-actions">{shared ? <button className="ws-btn" onClick={async () => { try { await teacherQuizApi.copyQuestion(q.id); setNotice("Đã thêm câu hỏi vào Kho câu hỏi riêng. Bạn có thể chỉnh sửa tại đó."); } catch (e) { setError(errorText(e)); } }}><Copy size={15}/>Thêm vào kho riêng</button> : <><button className="ws-btn" onClick={() => setEditor({...q, options:[...q.options]})}><Pencil size={15}/>Sửa</button><button className="ws-btn danger" onClick={() => setDeleting(q)}><Trash2 size={15}/>Xóa</button></>}</div>
-    </article>)}</div> : <Empty>Chưa có câu hỏi.</Empty>}
+    </article>)}</div> : <Empty>{rows.length ? "Không tìm thấy câu hỏi phù hợp. Hãy thử từ khóa hoặc nguồn tham khảo khác." : "Chưa có câu hỏi."}</Empty>}
     {editor && <QuestionEditor value={editor} onClose={() => setEditor(null)} onSave={save}/>} 
     {deleting && <ConfirmDialog className="ft-question-delete-confirm" title="Xóa câu hỏi này?" description="Câu hỏi sẽ bị xóa khỏi Kho câu hỏi riêng. Thao tác này không thể hoàn tác." confirmLabel="Xóa câu hỏi" busyLabel="Đang xóa…" onClose={() => setDeleting(null)} onConfirm={async () => {
       await teacherQuizApi.deleteMyQuestion(deleting.id);

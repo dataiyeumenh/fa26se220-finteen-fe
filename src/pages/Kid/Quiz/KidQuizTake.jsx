@@ -188,9 +188,6 @@ export default function KidQuizTake() {
             </p>
           )}
           <div className="ws-quiz-submit-actions">
-            <button type="button" className="ws-btn" autoFocus onClick={() => setConfirmSubmit(false)}>
-              Quay lại làm bài
-            </button>
             <button
               type="button"
               className="ws-btn primary"
@@ -200,7 +197,10 @@ export default function KidQuizTake() {
                 void submit();
               }}
             >
-              <Send size={16} /> Xác nhận nộp bài
+              Xác nhận nộp bài
+            </button>
+            <button type="button" className="ws-btn" autoFocus onClick={() => setConfirmSubmit(false)}>
+              Quay lại làm bài
             </button>
           </div>
         </Modal>
