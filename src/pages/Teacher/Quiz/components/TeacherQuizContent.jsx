@@ -28,6 +28,9 @@ import {
   useTeacherQuizResults,
 } from "../hooks/useTeacherQuizzes";
 
+import { hasInsufficientQuizTime, quizDurationSeconds, timestamp } from "../../../../features/workspace/quizTiming.js";
+import { formatQuizTime, quizAttemptStats } from "../../../../features/workspace/quizAttemptStats.js";
+
 const kindLabel = (quiz) =>
   quiz.kind === "POST_TEST"
     ? `Bài trắc nghiệm sau chương ${quiz.chapter}`
@@ -301,6 +304,22 @@ function QuizEditor({ groups, quiz, onClose, onSaved }) {
     drawCount: quiz?.drawCount ? String(quiz.drawCount) : "",
     durationMinutes: quiz?.durationSeconds ? String(Math.ceil(quiz.durationSeconds / 60)) : "",
   }));
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const timingSettings = {
+    mode,
+    dueAt: formValues.dueAt,
+    durationMinutes: formValues.durationMinutes,
+    drawCount: formValues.drawCount,
+    questionCount: selected.size + newQuestions.length,
+  };
+  const configuredSeconds = quizDurationSeconds(timingSettings);
+  const untilDue = (timestamp(formValues.dueAt) - now) / 1000;
+  const insufficientTime = hasInsufficientQuizTime(timingSettings, now);
+  const timingError = "Không thể lưu đề: hạn nộp phải cách thời điểm hiện tại ít nhất bằng thời gian làm bài. Vui lòng lùi hạn nộp hoặc giảm thời gian làm bài.";
   const updateFormValue = (name, value) => {
     setFormValues((old) => ({ ...old, [name]: value }));
     clearFieldError(name);
@@ -324,6 +343,7 @@ function QuizEditor({ groups, quiz, onClose, onSaved }) {
       <ActionForm
         noValidate
         submit={quiz ? "Lưu thay đổi" : "Tạo đề nháp"}
+        submitDisabled={insufficientTime}
         onSubmit={async () => {
           const groupId = formValues.groupId.trim();
           const title = formValues.title.trim();
@@ -338,7 +358,7 @@ function QuizEditor({ groups, quiz, onClose, onSaved }) {
           else if (title.length > 200) nextErrors.title = "Tên đề không được dài quá 200 ký tự.";
           if (!dueValue) nextErrors.dueAt = "Vui lòng chọn hạn nộp bài.";
           else if (!dueDate || Number.isNaN(dueDate.getTime())) nextErrors.dueAt = "Hạn nộp chưa đúng định dạng ngày và giờ.";
-          else if (!quiz && dueDate.getTime() <= Date.now()) nextErrors.dueAt = "Hạn nộp phải muộn hơn thời điểm hiện tại.";
+          else if (dueDate.getTime() <= Date.now()) nextErrors.dueAt = "Hạn nộp phải muộn hơn thời điểm hiện tại.";
           if (totalQuestions < 1) nextErrors.questions = "Vui lòng chọn hoặc thêm ít nhất một câu hỏi.";
           else if (totalQuestions > 100) nextErrors.questions = `Đề đang có ${totalQuestions} câu; tối đa là 100 câu.`;
           if (mode === "TEST" && drawRaw) {
@@ -352,6 +372,8 @@ function QuizEditor({ groups, quiz, onClose, onSaved }) {
           }
           setFieldErrors(nextErrors);
           if (Object.keys(nextErrors).length) throw new Error("Một số thông tin chưa đầy đủ hoặc chưa hợp lệ. Vui lòng kiểm tra các dòng màu đỏ.");
+          // Check again at submission: time may have elapsed since the last render.
+          if (hasInsufficientQuizTime(timingSettings)) throw new Error(timingError);
           if (loading || error) throw new Error("Kho câu hỏi chưa tải xong. Hãy thử lại sau.");
           const dueAt = dueDate.toISOString();
           await saveQuiz(quiz?.id, {
@@ -396,13 +418,20 @@ function QuizEditor({ groups, quiz, onClose, onSaved }) {
             name="dueAt"
             type="datetime-local"
             value={formValues.dueAt}
+            aria-invalid={Boolean(fieldErrors.dueAt) || insufficientTime}
+            aria-describedby={insufficientTime ? "quiz-timing-error" : undefined}
             required
             onChange={(event) => updateFormValue("dueAt", event.target.value)}
           />
+          <small className="ws-field-help">Đến hạn nộp, bài đóng và học sinh không thể bắt đầu lượt mới.</small>
           {fieldErrors.dueAt && <small className="ws-field-error">{fieldErrors.dueAt}</small>}
         </label>
         <fieldset className="ws-quiz-mode"><legend>Hình thức làm bài</legend><label className={mode==="PRACTICE"?"active":""}><input type="radio" checked={mode==="PRACTICE"} onChange={()=>setMode("PRACTICE")}/> <strong>Luyện tập</strong><span>Học sinh có thể làm lại nhiều lần trước hạn nộp.</span></label><label className={mode==="TEST"?"active":""}><input type="radio" checked={mode==="TEST"} onChange={()=>setMode("TEST")}/> <strong>Kiểm tra</strong><span>Mỗi học sinh làm một lần; hệ thống tạo đề riêng và tính giờ.</span></label></fieldset>
         {mode === "TEST" && <section className="ws-test-settings"><h3>Cài đặt bài kiểm tra</h3><div className="ws-grid two"><label>Số câu mỗi học sinh làm<input name="drawCount" type="number" min="1" max={Math.max(1, selected.size + newQuestions.length)} value={formValues.drawCount} placeholder="Ví dụ: 30" onChange={(event) => updateFormValue("drawCount", event.target.value)}/><small className="ws-field-help">Thầy cô đang chuẩn bị {selected.size + newQuestions.length} câu. Để trống nếu muốn mỗi em làm tất cả; nhập ít hơn để hệ thống tạo bộ câu khác nhau cho từng em.</small>{fieldErrors.drawCount && <small className="ws-field-error">{fieldErrors.drawCount}</small>}</label><label>Thời gian làm bài (phút)<input name="durationMinutes" type="number" min="1" max="180" value={formValues.durationMinutes} placeholder="Ví dụ: 30" onChange={(event) => updateFormValue("durationMinutes", event.target.value)}/><small className="ws-field-help">Để trống, hệ thống tự tính khoảng 1 phút cho mỗi câu học sinh phải làm.</small>{fieldErrors.durationMinutes && <small className="ws-field-error">{fieldErrors.durationMinutes}</small>}</label></div></section>}
+        {mode === "TEST" && <>
+          <p className="ws-field-help">Thời gian tính từ lúc học sinh bắt đầu. Bài tự nộp khi hết thời gian làm bài hoặc đến hạn nộp, tùy mốc nào đến trước.</p>
+          {insufficientTime && <p id="quiz-timing-error" className="ws-field-error" role="alert">Chỉ còn {Math.max(0, Math.ceil(untilDue / 60))} phút đến hạn nộp, ngắn hơn thời gian làm bài {configuredSeconds / 60} phút. {timingError}</p>}
+        </>}
         <section className="ws-import-inline"><h3>Thêm câu hỏi từ tệp</h3><p>Nếu đã có danh sách câu hỏi trong Excel, thầy cô có thể tải lên để không phải nhập từng câu.</p><QuestionFileImport questions={newQuestions} onChange={updateNewQuestions}/></section>
         <div className="ws-quiz-question-sources">
           {fieldErrors.questions && <p className="ws-field-error" role="alert">{fieldErrors.questions}</p>}
@@ -495,7 +524,7 @@ function QuizDetail({ quiz, onClose }) {
 export function QuizResults({ quiz, onClose, family = false, requestedSlotId = "" }) {
   const learnerLabel = family ? "trẻ" : "học sinh";
   const { data, slotResult, setSlotResult, viewingSlotId, error, viewSlot } =
-    useTeacherQuizResults(quiz.id);
+    useTeacherQuizResults(quiz.id, !family);
   const { detail } = useTeacherQuizDetail(quiz.id);
   const openedRequestedSlot = useRef("");
   useEffect(() => {
@@ -505,6 +534,16 @@ export function QuizResults({ quiz, onClose, family = false, requestedSlotId = "
   }, [requestedSlotId, viewSlot]);
   const questionsById = new Map((detail?.questions || []).map((question) => [question.id, question]));
   const rows = data?.rows || [];
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const serverNow = timestamp(data?.serverNow);
+  const currentTime = Number.isFinite(serverNow) && data?.receivedAt ? serverNow + now - data.receivedAt : now;
+  const quizInfo = { ...quiz, ...detail?.quiz };
+  const selectedRow = rows.find((row) => String(row.slotId) === String(slotResult?.slotId));
+  const selectedStats = quizAttemptStats(quizInfo, { ...selectedRow, ...slotResult, attempt: { ...selectedRow?.attempt, ...slotResult?.attempt } }, currentTime);
   const submitted = rows.filter((row) => row.attempted || row.state === "SUBMITTED");
   const average = submitted.length
     ? Math.round(
@@ -556,19 +595,22 @@ export function QuizResults({ quiz, onClose, family = false, requestedSlotId = "
             </div>
 
             {rows.length ? (
-              <div className="ws-quiz-results-table">
+              <div className={`ws-quiz-results-table${family ? "" : " is-teacher-results"}`}>
                 <table>
                   <thead>
                     <tr>
                       <th>{family ? "Trẻ" : "Học sinh"}</th>
                       <th>Trạng thái</th>
                       <th>Điểm</th>
+                      {!family && <th>Số lần rời trang</th>}
+                      {!family && <th>Thời gian còn lại</th>}
                       <th><span className="sr-only">Thao tác</span></th>
                     </tr>
                   </thead>
                   <tbody>
                     {rows.map((row) => {
                       const name = row.displayName || "Hồ sơ đã xóa";
+                      const stats = quizAttemptStats(quizInfo, row, currentTime);
                       return (
                         <tr key={row.slotId}>
                           <td>
@@ -592,6 +634,8 @@ export function QuizResults({ quiz, onClose, family = false, requestedSlotId = "
                               <span className="ws-table-empty">Chưa có điểm</span>
                             )}
                           </td>
+                          {!family && <td>{stats.leaveCount == null ? <span className="ws-table-empty">Chưa có dữ liệu</span> : `${stats.leaveCount} lần`}</td>}
+                          {!family && <td className="ws-quiz-attempt-time"><strong>{formatQuizTime(stats.remainingSeconds)}</strong>{stats.remainingSeconds != null && <small>{stats.submitted ? "Lúc nộp bài" : "Đang làm"}</small>}</td>}
                           <td>
                             {(row.attempted || row.state === "SUBMITTED") && (
                               <button
@@ -622,6 +666,10 @@ export function QuizResults({ quiz, onClose, family = false, requestedSlotId = "
           <button className="ws-btn" onClick={() => setSlotResult(null)}>
             ← Quay lại danh sách {learnerLabel}
           </button>
+          {!family && <div className="ws-quiz-attempt-stats">
+            <div><span>Số lần rời trang</span><strong>{selectedStats.leaveCount == null ? "Chưa có dữ liệu" : `${selectedStats.leaveCount} lần`}</strong></div>
+            <div><span>Thời gian còn lại {selectedStats.submitted ? "lúc nộp bài" : "khi đang làm"}</span><strong className="ws-quiz-attempt-time">{formatQuizTime(selectedStats.remainingSeconds)}</strong></div>
+          </div>}
           {(slotResult.paper || slotResult.answers || []).map((result, index) => {
             const question = questionsById.get(result.questionId);
             const answer = {

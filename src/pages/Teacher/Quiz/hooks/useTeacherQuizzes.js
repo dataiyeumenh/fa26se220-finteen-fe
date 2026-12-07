@@ -202,15 +202,37 @@ export function useTeacherQuizDetail(quizId) {
   return { detail, error };
 }
 
-export function useTeacherQuizResults(quizId) {
+export function useTeacherQuizResults(quizId, includeAttemptStats = true) {
   const [data, setData] = useState(null);
   const [slotResult, setSlotResult] = useState(null);
   const [viewingSlotId, setViewingSlotId] = useState("");
   const [error, setError] = useState("");
+  const loadResults = useCallback(async () => {
+    const value = await auth.getQuizResults(quizId);
+    const receivedAt = Date.now();
+    if (!includeAttemptStats) return { ...value, receivedAt };
+    // Try the paper endpoint when the result list omits attempt metadata.
+    const rows = await Promise.all((value?.rows || []).map(async (row) => {
+      if (!(row.attempted || row.state === "SUBMITTED") ||
+          ((row.leaveCount != null || row.attempt?.leaveCount != null) &&
+           (row.deadlineAt || row.attempt?.deadlineAt || row.remainingSeconds != null))) return row;
+      try {
+        const paper = await auth.getQuizSlotResult(quizId, row.slotId);
+        return { ...paper, ...row, attempt: { ...paper?.attempt, ...row.attempt },
+          leaveCount: row.leaveCount ?? paper?.leaveCount,
+          deadlineAt: row.deadlineAt ?? paper?.deadlineAt,
+          startedAt: row.startedAt ?? paper?.startedAt,
+          submittedAt: row.submittedAt ?? paper?.submittedAt,
+          remainingSeconds: row.remainingSeconds ?? paper?.remainingSeconds };
+      } catch {
+        return row;
+      }
+    }));
+    return { ...value, rows, receivedAt };
+  }, [quizId, includeAttemptStats]);
   useEffect(() => {
     let active = true;
-    auth
-      .getQuizResults(quizId)
+    loadResults()
       .then((value) => {
         if (active) setData(value);
       })
@@ -220,16 +242,16 @@ export function useTeacherQuizResults(quizId) {
     return () => {
       active = false;
     };
-  }, [quizId]);
+  }, [quizId, loadResults]);
   useAutoRefresh(async ({ isCurrent }) => {
-    const value = await auth.getQuizResults(quizId);
+    const value = await loadResults();
     if (isCurrent()) { setData(value); setError(''); }
   }, { enabled: Boolean(quizId), scope: quizId });
   const viewSlot = useCallback(async (slotId) => {
     setError("");
     setViewingSlotId(slotId);
     try {
-      setSlotResult(await auth.getQuizSlotResult(quizId, slotId));
+      setSlotResult({ ...await auth.getQuizSlotResult(quizId, slotId), slotId });
     } catch (value) {
       setError(quizError(value));
     } finally {

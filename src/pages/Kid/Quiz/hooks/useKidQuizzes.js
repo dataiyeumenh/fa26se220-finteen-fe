@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { kidQuizApi as auth } from "../api/kidQuizApi";
 import { auth as authSession } from "@/api/auth.api";
 
+import { isQuizOverdue, quizDeadline, timestamp } from "../../../../features/workspace/quizTiming.js";
+
 const message = (error) => ({
   8004: "Bài Quiz đã quá hạn nộp.",
   8005: "Bài Quiz này đã được nộp.",
@@ -143,6 +145,11 @@ export function useKidQuiz(quizId, quizHint = null) {
     auth.getLearnerQuiz(quizId).then(async (value) => {
         if (!active) return;
         const quizMeta = value?.quiz || value || {};
+        const metadata = { ...quizHint, ...quizMeta };
+        const serverNow = timestamp(value?.serverNow || quizMeta.serverNow);
+        if (isQuizOverdue(metadata, Number.isFinite(serverNow) ? serverNow : Date.now())) {
+          throw { code: 8004 };
+        }
         const shouldUseAttempt = Boolean(quizHint?.mode || quizHint?.kind === "POST_TEST" || quizMeta.mode || quizMeta.kind === "POST_TEST");
         if (shouldUseAttempt) {
           const started = await auth.startAttempt(quizId);
@@ -152,7 +159,8 @@ export function useKidQuiz(quizId, quizHint = null) {
           const restoredPending = readPendingAnswers(ownerId, attemptId);
           attemptIdRef.current = attemptId;
           pendingAnswersRef.current = restoredPending;
-          setAttempt(started);
+          setAttempt({ ...started, receivedAt: Date.now() });
+          setLeaveCount(Math.max(0, Number(started.leaveCount) || 0));
           setQuiz({ ...quizHint, ...quizMeta, ...started, id: quizId, questions: attemptQuestions });
           setAnswers({
             ...(started.answers || {}),
@@ -194,6 +202,11 @@ export function useKidQuiz(quizId, quizHint = null) {
   }, [attempt, flushPendingAnswers]);
 
   const choose = (questionId, optionIndex, position) => {
+    const deadline = quizDeadline(quiz, attempt);
+    const serverNow = timestamp(attempt?.serverNow);
+    const receivedAt = attempt?.receivedAt;
+    const now = Number.isFinite(serverNow) && receivedAt ? serverNow + Date.now() - receivedAt : Date.now();
+    if (result || submittingRef.current || (deadline != null && now >= deadline)) return;
     const key = attempt ? String(position) : questionId;
     setAnswers((old) => ({ ...old, [key]: optionIndex }));
     if (attempt) {
