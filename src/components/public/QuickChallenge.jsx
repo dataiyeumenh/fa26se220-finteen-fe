@@ -28,12 +28,7 @@ export function QuickChallenge() {
           </h2>
           <div className="ft-item-stage">
             <span className="ft-orbit" aria-hidden="true" />
-            <img
-              src="/images/c1/mini-game/c1_item_game_gift_card.webp"
-              alt="Thẻ nạp game"
-              width="180"
-              height="180"
-            />
+            <Gamepad2 aria-hidden="true" size={120} />
           </div>
           <div className="ft-answer-buttons">
             <button

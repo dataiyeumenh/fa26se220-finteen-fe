@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  ArrowRight, BarChart3, BookOpenCheck, Check, ChevronRight,
+  ArrowRight, BarChart3, BookOpenCheck, Check,
   CircleDollarSign, ClipboardCheck, Gamepad2, GraduationCap,
   KeyRound, Menu, Play, School, ShieldCheck, UserRoundPlus, Users, X,
 } from "lucide-react";
 import "@/components/home/home-colors.css";
-import { DemoModal } from "@/components/home/DemoModal";
 import { Footer } from "@/components/shared/Footer";
 
 const audiences = [
@@ -14,37 +13,28 @@ const audiences = [
     id: "parent", icon: Users, label: "Phụ huynh",
     title: "Đồng hành mà không gây áp lực",
     description: "Tạo hồ sơ cho con, mở quyền truy cập và xem báo cáo sau từng chặng học.",
-    detail: "Biết con đang hiểu gì và cần hỗ trợ ở đâu.",
-    image: "/images/finteen-v2/chapter-01/scene/sc01-receiving-allowance.webp",
+    detail: "Cùng con trò chuyện về lý do con giữ lại hoặc tiêu số xu mình kiếm được.",
   },
   {
     id: "teacher", icon: School, label: "Giáo viên",
     title: "Dễ triển khai cho cả lớp",
     description: "Tạo lớp, giao quiz trước và sau khi học, rồi theo dõi báo cáo theo nhóm.",
-    detail: "Quan sát tiến bộ mà không cần tổng hợp thủ công.",
-    image: "/images/finteen-v2/chapter-08/scene/sc05-explaining-personal-plan.webp",
+    detail: "Dùng lựa chọn trong game để thảo luận với cả lớp về tiết kiệm và giữ lời hẹn.",
   },
   {
     id: "learner", icon: Gamepad2, label: "Học sinh",
     title: "Vào chơi nhanh, không cần email",
-    description: "Đăng nhập bằng mã truy cập và PIN để bắt đầu câu chuyện, mini-game và quiz.",
+    description: "Đăng nhập bằng mã truy cập và PIN để bắt đầu kỳ nghỉ hè cùng Bé, Minh và Nam.",
     detail: "Tự do thử, sai và nhìn thấy hệ quả của mỗi lựa chọn.",
-    image: "/images/finteen-v2/chapter-04/scene/sc02-comparing-three-phones.webp",
   },
 ];
 
-const chapters = [
-  ["01", "Tiền đầu tiên", "Nhu cầu và mong muốn", ["Phân biệt nhu cầu với mong muốn", "Biết ưu tiên khi sử dụng tiền"], "Cần hay Muốn?", "chapter-01/scene/sc01-receiving-allowance.webp", "lime"],
-  ["02", "Mục tiêu lớn", "Ngân sách và tiết kiệm", ["Lập ngân sách theo tháng", "Chuẩn bị cho chi phí phát sinh"], "Chia phong bì thật hợp lý", "chapter-02/scene/sc02-dividing-envelopes.webp", "coral"],
-  ["03", "Công việc đầu tiên", "Thu nhập và nghề nghiệp", ["Hiểu thu nhập thực nhận", "Kiểm chứng thông tin nghề nghiệp"], "Ghép việc phù hợp", "chapter-03/scene/sc01-three-career-offers.webp", "amber"],
-  ["04", "Mua thông minh", "So sánh tổng chi phí", ["So sánh giá và giá trị sử dụng", "Lưu bằng chứng mua hàng"], "Smart Shopping", "chapter-04/scene/sc02-comparing-three-phones.webp", "coral"],
-  ["05", "Ngân hàng và lãi", "Phí, lãi và sức mua", ["Hiểu phí và lãi suất", "Quan sát tác động của lạm phát"], "Compound Timeline", "chapter-05/scene/sc03-money-and-purchasing-power.webp", "sky"],
-  ["06", "Mượn tiền có dễ không?", "Vay và tổng chi phí", ["Tính tổng chi phí khi vay", "Nhận diện rủi ro trả góp"], "Loan Detective", "chapter-06/scene/sc02-comparing-loan-offers.webp", "amber"],
-  ["07", "Biến cố bất ngờ", "Rủi ro và an toàn", ["Hiểu vai trò của bảo hiểm", "Phát hiện lừa đảo tài chính"], "Scam or Safe", "chapter-07/scene/sc03-checking-refund-message.webp", "coral"],
-  ["08", "Kế hoạch 18 tuổi", "Đầu tư và dài hạn", ["Hiểu rủi ro và đa dạng hóa", "Lập kế hoạch tài chính 12 tháng"], "Portfolio Builder", "chapter-08/scene/sc05-explaining-personal-plan.webp", "lime"],
-].map(([number, title, topic, goals, game, path, tone]) => ({
-  number, title, topic, goals, game, tone, image: `/images/finteen-v2/${path}`,
-}));
+const milestones = [
+  ["Ngày 1–3", "Những đồng xu đầu tiên", "Bé phụ quán để kiếm tiền, cân nhắc chuyện mua nước cho bạn và tìm cách xử lý chiếc túi bị hỏng.", "day-01-packing.png", "lime"],
+  ["Ngày 4–8", "Lời hứa và tiền của người khác", "Bé học cách giữ lời hẹn trả tiền và xử lý khi nhận nhầm tiền thừa.", "day-04.png", "amber"],
+  ["Ngày 9–13", "Cân nhắc trước khi quyết định", "Bé gặp món đồ đang thịnh hành, giá thay đổi và một lời rao giá rẻ.", "day-10.png", "coral"],
+  ["Ngày 14", "Ngày hội ở nhà văn hóa", "Bé đến ngày hội và đứng trước quyết định về món đồ mình đã dành tiền để mua.", "day-14-festival.png", "sky"],
+];
 
 const steps = [
   { icon: UserRoundPlus, title: "Tạo tài khoản", text: "Phụ huynh hoặc giáo viên đăng ký." },
@@ -55,31 +45,33 @@ const steps = [
 
 const reportMetrics = [
   ["Hoàn thành nội dung", "80%"], ["Độ chính xác bài tập", "76%"],
-  ["Thời gian học", "65%"], ["Duy trì học tập", "71%"], ["Tiến độ chương", "75%"],
+  ["Thời gian học", "65%"], ["Duy trì học tập", "71%"], ["Ngày chơi hoàn thành", "75%"],
 ];
 
 function Brand() {
   return <a href="#top" className="home-brand" aria-label="FinTeen - Trang chủ"><img src="/brand/finteen-logo-v2.webp" alt="FinTeen" /></a>;
 }
 
-function KnowledgePreview({ onExplore }) {
+function JourneyPreview() {
   return (
-    <section id="khung-kien-thuc" className="home-journey home-section">
+    <section id="hanh-trinh" className="home-journey home-section">
       <div className="home-shell">
         <div className="home-section-heading home-section-heading--journey home-knowledge-heading">
-          <div><h2>Con sẽ học gì trong 8 chương?</h2><p>Phụ huynh và giáo viên có thể xem trước chủ đề, kỹ năng và hoạt động trẻ sẽ trải nghiệm.</p></div>
-          <button className="home-knowledge-more" onClick={onExplore}>Xem khung đầy đủ <ArrowRight /></button>
+          <div>
+            <h2>Hành trình 14 ngày</h2>
+            <p>Theo chân Bé từ những đồng xu đầu tiên đến ngày hội ở nhà văn hóa.</p>
+          </div>
         </div>
-        <div className="home-journey__path" aria-label="Khung kiến thức tám chương FinTeen">
-          {chapters.map((chapter) => (
-            <article key={chapter.number} className={`home-chapter home-chapter--${chapter.tone}`}>
-              <div className="home-chapter__pin">{chapter.number}</div>
-              <div className="home-chapter__image"><img src={chapter.image} alt="" decoding="async" /></div>
+        <div className="home-journey__path">
+          {milestones.map(([days, title, description, image, tone]) => (
+            <article key={days} className={`home-chapter home-chapter--${tone}`}>
+              <div className="home-chapter__image">
+                <img src={`/images/home-new/${image}`} alt="" loading="lazy" decoding="async" />
+              </div>
               <div className="home-chapter__copy">
-                <p className="home-chapter__topic">{chapter.topic}</p>
-                <h3>{chapter.title}</h3>
-                <ul>{chapter.goals.map((goal) => <li key={goal}><Check /><span>{goal}</span></li>)}</ul>
-                <p className="home-chapter__game"><Gamepad2 /><strong>Mini-game:</strong> {chapter.game}</p>
+                <p className="home-chapter__topic">{days}</p>
+                <h3>{title}</h3>
+                <p>{description}</p>
               </div>
             </article>
           ))}
@@ -91,10 +83,7 @@ function KnowledgePreview({ onExplore }) {
 
 export default function Homepage() {
   const navigate = useNavigate();
-  const [demoOpen, setDemoOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [activeAudience, setActiveAudience] = useState("parent");
-  const selectedAudience = audiences.find((item) => item.id === activeAudience);
 
   useEffect(() => {
     if (!window.location.hash) return;
@@ -108,7 +97,7 @@ export default function Homepage() {
         <div className="home-shell home-header__inner">
           <Brand />
           <nav className="home-nav" aria-label="Điều hướng chính">
-            <a href="#danh-cho-ai">Dành cho ai</a><a href="#khung-kien-thuc">Khung kiến thức</a><a href="#bao-cao">Báo cáo</a>
+            <a href="#danh-cho-ai">Dành cho ai</a><a href="#hanh-trinh">Hành trình 14 ngày</a><a href="#bao-cao">Báo cáo</a>
           </nav>
           <div className="home-header__actions">
             <button className="home-link-button" onClick={() => navigate("/login")}>Đăng nhập</button>
@@ -121,7 +110,7 @@ export default function Homepage() {
         {menuOpen && (
           <nav className="home-mobile-nav" aria-label="Điều hướng trên điện thoại">
             <a href="#danh-cho-ai" onClick={() => setMenuOpen(false)}>Dành cho ai</a>
-            <a href="#khung-kien-thuc" onClick={() => setMenuOpen(false)}>Khung kiến thức</a>
+            <a href="#hanh-trinh" onClick={() => setMenuOpen(false)}>Hành trình 14 ngày</a>
             <a href="#bao-cao" onClick={() => setMenuOpen(false)}>Báo cáo</a>
             <button onClick={() => navigate("/login")}>Đăng nhập</button>
             <button className="home-solid-button" onClick={() => navigate("/register")}>Bắt đầu</button>
@@ -133,43 +122,43 @@ export default function Homepage() {
         <section className="home-hero">
           <div className="home-shell home-hero__grid">
             <div className="home-hero__copy">
-              <h1>Học cách quản lý tiền qua những lựa chọn thật.</h1>
-              <p>FinTeen là game tài chính dành cho người học từ 8–18 tuổi. Trẻ trải nghiệm 8 chương tương tác; phụ huynh và giáo viên theo dõi tiến bộ trong cùng một hệ thống.</p>
+              <h1>Cùng Bé dành tiền cho món đồ yêu thích</h1>
+              <p>Qua 14 ngày chơi trong kỳ nghỉ hè, trẻ 8–12 tuổi sẽ cùng Bé kiếm những đồng xu đầu tiên và quyết định khi nào nên tiêu, để dành hay cho bạn mượn.</p>
               <div className="home-action-row">
                 <button className="home-solid-button" onClick={() => navigate("/register")}>Bắt đầu <ArrowRight /></button>
-                <button className="home-outline-button" onClick={() => setDemoOpen(true)}><Play /> Thử một bài học</button>
+                <button className="home-outline-button" onClick={() => navigate("/dashboard/demo")}><Play /> Chơi thử ngày đầu</button>
               </div>
               <div className="home-hero__trust"><span><Check /> Nội dung tiếng Việt</span><span><Check /> Trẻ không cần email</span></div>
             </div>
             <div className="home-hero__visual" aria-label="Minh họa hành trình học FinTeen">
               <div className="home-hero__map-frame">
-                <img src="/images/map/journey-v2/finteen-map-01-home.webp" alt="Bản đồ hành trình FinTeen" fetchPriority="high" decoding="async" width="2752" height="1536" />
+                <img src="/images/home-new/hero-13-day-journey.png" alt="Ba bạn nhỏ bắt đầu hành trình tài chính 14 ngày" fetchPriority="high" decoding="async" width="1680" height="945" />
                 <div className="home-map-route" aria-hidden="true"><span /><span /><span /></div>
               </div>
-              <div className="home-hero__scene-frame"><img src="/images/finteen-v2/chapter-08/scene/sc05-explaining-personal-plan.webp" alt="Học sinh trao đổi kế hoạch tài chính với giáo viên" /></div>
+              <div className="home-hero__scene-frame"><img src="/images/home-new/friends-budget-choice.png" alt="Ba bạn cùng thảo luận cách chia tiền hợp lý" /></div>
             </div>
           </div>
           <div className="home-landscape" aria-hidden="true" />
         </section>
 
-        <KnowledgePreview onExplore={() => navigate("/khung-kien-thuc")} />
+        <JourneyPreview />
 
         <section id="danh-cho-ai" className="home-audience home-section">
           <div className="home-shell">
             <div className="home-section-heading home-section-heading--center"><h2>Mỗi người một trải nghiệm rõ ràng</h2><p>Người lớn quản lý và đồng hành. Teen tập trung vào hành trình của mình.</p></div>
-            <div className="home-audience__layout">
-              <div className="home-audience__tabs" role="tablist" aria-label="Chọn người dùng">
-                {audiences.map(({ id, icon: Icon, label }) => (
-                  <button key={id} role="tab" aria-selected={activeAudience === id} className={activeAudience === id ? "is-active" : ""} onClick={() => setActiveAudience(id)}>
-                    <Icon /><span>{label}</span><ChevronRight />
-                  </button>
-                ))}
-              </div>
-              <div className="home-audience__media" role="tabpanel" key={selectedAudience.id}><img src={selectedAudience.image} alt="" loading="lazy" decoding="async" /></div>
-              <div className="home-audience__content">
-                <p className="home-audience__label">{selectedAudience.label}</p><h3>{selectedAudience.title}</h3><p>{selectedAudience.description}</p>
-                <div className="home-audience__detail"><ShieldCheck /><span>{selectedAudience.detail}</span></div>
-              </div>
+            <div className="home-audience__gallery">
+              <img src="/images/home-new/family-savings-plan.png" alt="Bé chia sẻ kế hoạch tiết kiệm với mẹ" loading="lazy" decoding="async" />
+              <img src="/images/home-new/friends-budget-choice.png" alt="Ba bạn cùng bàn cách chia tiền" loading="lazy" decoding="async" />
+            </div>
+            <div className="home-audience__cards">
+              {audiences.map(({ id, icon: Icon, label, title, description, detail }) => (
+                <article key={id} className="home-audience__card">
+                  <p className="home-audience__label"><Icon aria-hidden="true" /> {label}</p>
+                  <h3>{title}</h3>
+                  <p>{description}</p>
+                  <p className="home-audience__detail"><ShieldCheck aria-hidden="true" /><span>{detail}</span></p>
+                </article>
+              ))}
             </div>
           </div>
         </section>
@@ -218,7 +207,6 @@ export default function Homepage() {
       </main>
 
       <Footer />
-      <DemoModal open={demoOpen} onOpenChange={setDemoOpen} />
     </div>
   );
 }

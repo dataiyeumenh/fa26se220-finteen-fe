@@ -30,15 +30,14 @@ export function AuthLayout() {
             <span>Tự tin ngày mai.</span>
           </h2>
           <p>
-            Từ những khoản tiết kiệm đầu tiên đến những lựa chọn cho tương lai.
-            Mỗi chương là một bước trưởng thành.
+            Cùng Bé kiếm những đồng xu đầu tiên và dành tiền cho món đồ yêu thích trong kỳ nghỉ hè.
           </p>
           <div className="ft-story-preview">
             <img
-              src="/images/map/journey-v2/finteen-map-01-home.webp"
-              alt="Con đường khám phá FinTeen bắt đầu từ một ngôi làng nhỏ"
-              width="2752"
-              height="1536"
+              src="/images/home-new/auth-savings-window.png"
+              alt="Bé bỏ xu vào hộp tiết kiệm bên cửa sổ"
+              width="1672"
+              height="941"
             />
             <div className="ft-story-caption">
               <span>
@@ -54,8 +53,8 @@ export function AuthLayout() {
             <span>
               <BookOpen size={19} aria-hidden="true" />
               <span>
-                <strong>8 chương</strong>
-                <small>Một hành trình trưởng thành</small>
+                <strong>14 ngày chơi</strong>
+                <small>Từ những đồng xu đầu tiên đến ngày hội</small>
               </span>
             </span>
             <span>

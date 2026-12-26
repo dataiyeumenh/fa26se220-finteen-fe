@@ -80,7 +80,7 @@ export default function NotFoundPage({ internal = false }) {
           <div className="ft-not-found-ground" />
           <img
             className="ft-not-found-character"
-            src="/images/finteen-v2/chapter-01/char/an/an-thinking.webp"
+            src="/images/home-new/be-looking-right.png"
             alt=""
           />
           <div className="ft-not-found-sign">
