@@ -26,7 +26,7 @@ export function GuestDemo() {
           </div>
           <img
             className="ws-hero-art object-contain"
-            src="/images/finteen-v2/chapter-01/props/allowance-envelope.webp"
+            src="/images/home-new/be-receiving-coins.png"
             alt=""
           />
         </section>

@@ -15,63 +15,11 @@ import { Footer } from "@/components/shared/Footer";
 import "@/components/home/home-colors.css";
 import "./knowledge-framework.css";
 
-const chapters = [
-  {
-    number: "01",
-    title: "Tiền đầu tiên",
-    image: "/images/finteen-v2/chapter-01/scene/sc01-receiving-allowance.webp",
-    goals: ["Phân biệt nhu cầu và mong muốn", "Hiểu chi phí cơ hội khi lựa chọn", "Biết ưu tiên và đặt mục tiêu tiền bạc"],
-    game: "Cần hay Muốn?",
-  },
-  {
-    number: "02",
-    title: "Tháng đầu tiên và mục tiêu lớn",
-    image: "/images/finteen-v2/chapter-02/scene/sc02-dividing-envelopes.webp",
-    goals: ["Lập ngân sách và theo dõi dòng tiền", "Xây dựng kế hoạch tiết kiệm", "Chuẩn bị cho chi phí phát sinh"],
-    game: "Chia phong bì thật hợp lý & Savings Race",
-  },
-  {
-    number: "03",
-    title: "Công việc đầu tiên",
-    image: "/images/finteen-v2/chapter-03/scene/sc01-three-career-offers.webp",
-    goals: ["Hiểu thu nhập thực nhận", "Khám phá nghề nghiệp và vốn con người", "Kiểm chứng thông tin từ nguồn độc lập"],
-    game: "Ghép việc phù hợp",
-  },
-  {
-    number: "04",
-    title: "Mua thông minh",
-    image: "/images/finteen-v2/chapter-04/scene/sc02-comparing-three-phones.webp",
-    goals: ["So sánh giá và tổng chi phí", "Nhận biết hợp đồng và đăng ký định kỳ", "Lưu hóa đơn và bằng chứng mua hàng"],
-    game: "Smart Shopping",
-  },
-  {
-    number: "05",
-    title: "Ngân hàng và lãi",
-    image: "/images/finteen-v2/chapter-05/scene/sc03-money-and-purchasing-power.webp",
-    goals: ["Hiểu tài khoản, phí và lãi suất", "Quan sát sức mạnh của lãi kép", "Nhận biết ảnh hưởng của lạm phát"],
-    game: "Compound Timeline",
-  },
-  {
-    number: "06",
-    title: "Mượn tiền có dễ không?",
-    image: "/images/finteen-v2/chapter-06/scene/sc02-comparing-loan-offers.webp",
-    goals: ["Tính tổng chi phí khi vay", "Hiểu thẻ tín dụng và trả góp", "Nhận diện rủi ro mua trước trả sau"],
-    game: "Loan Detective",
-  },
-  {
-    number: "07",
-    title: "Biến cố bất ngờ",
-    image: "/images/finteen-v2/chapter-07/scene/sc03-checking-refund-message.webp",
-    goals: ["Nhận diện và quản lý rủi ro", "Hiểu vai trò cơ bản của bảo hiểm", "Phát hiện lừa đảo và bảo vệ tài khoản"],
-    game: "Scam or Safe",
-  },
-  {
-    number: "08",
-    title: "Tiền sinh tiền và kế hoạch 18 tuổi",
-    image: "/images/finteen-v2/chapter-08/scene/sc05-explaining-personal-plan.webp",
-    goals: ["Hiểu rủi ro và đa dạng hóa đầu tư", "Tiếp cận crypto và ESG có chọn lọc", "Lập kế hoạch tài chính 12 tháng"],
-    game: "Portfolio Builder & Life Planner",
-  },
+const milestones = [
+  ["Ngày 1–3", "Những đồng xu đầu tiên", "day-01-packing.png", ["Kiếm tiền từ công việc đã thỏa thuận", "Cân nhắc trước khi chi tiêu"]],
+  ["Ngày 4–8", "Lời hứa và tiền của người khác", "day-04.png", ["Giữ lời hẹn trả tiền", "Xử lý khi nhặt được đồ hoặc nhận nhầm tiền thừa"]],
+  ["Ngày 9–13", "Cân nhắc trước khi quyết định", "day-10.png", ["Cân nhắc khi giá thay đổi hoặc món đồ đang thịnh hành", "Hẹn rõ thời hạn trước khi cho mượn"]],
+  ["Ngày 14", "Ngày hội ở nhà văn hóa", "day-14-festival.png", ["Nhìn lại những lựa chọn trước đó", "Quyết định cách dùng số xu đã dành dụm"]],
 ];
 
 function KnowledgeHeader() {
@@ -124,36 +72,36 @@ export default function KnowledgeFramework() {
           <div className="knowledge-shell knowledge-hero__layout">
             <div className="knowledge-hero__copy">
               <h1>Con sẽ học gì cùng FinTeen?</h1>
-              <p>Khung kiến thức được thiết kế để phụ huynh biết rõ nội dung trước khi trẻ bắt đầu. Mỗi chương đặt kiến thức tài chính vào một tình huống gần gũi để trẻ tự lựa chọn và quan sát hệ quả.</p>
-              <a href="#chuong-hoc" className="knowledge-primary-link">Xem 8 chương học <ArrowRight /></a>
+              <p>Khung kiến thức được thiết kế để phụ huynh biết rõ nội dung trước khi trẻ bắt đầu. Qua 14 ngày chơi, trẻ theo chân Bé trong kỳ nghỉ hè, tự quyết định cách kiếm, tiêu và để dành những đồng xu đầu tiên.</p>
+              <a href="#hanh-trinh" className="knowledge-primary-link">Xem hành trình 14 ngày <ArrowRight /></a>
             </div>
             <div className="knowledge-hero__image">
-              <img src="/images/finteen-v2/chapter-08/scene/sc05-explaining-personal-plan.webp" alt="Học sinh FinTeen trao đổi về kế hoạch tài chính" />
+              <img src="/images/home-new/hero-13-day-journey.png" alt="Bé, Minh và Nam trên đường đến ngày hội khu phố" />
             </div>
           </div>
         </section>
 
         <section className="knowledge-facts" aria-label="Thông tin tổng quan">
           <div className="knowledge-shell knowledge-facts__grid">
-            <article><Gamepad2 /><div><h2>8 chương tương tác</h2><p>Từ khoản tiền đầu tiên đến kế hoạch tuổi 18.</p></div></article>
-            <article><CalendarDays /><div><h2>Dành cho tuổi 8–18</h2><p>Nội dung gắn với nhu cầu thật của lứa tuổi.</p></div></article>
+            <article><Gamepad2 /><div><h2>14 ngày chơi</h2><p>Từ những đồng xu đầu tiên đến ngày hội.</p></div></article>
+            <article><CalendarDays /><div><h2>Dành cho tuổi 8–12</h2><p>Nội dung gắn với nhu cầu thật của lứa tuổi.</p></div></article>
             <article><MousePointer2 /><div><h2>Học qua lựa chọn</h2><p>Trẻ thử quyết định và thấy ngay hệ quả tài chính.</p></div></article>
           </div>
         </section>
 
-        <section id="chuong-hoc" className="knowledge-curriculum">
+        <section id="hanh-trinh" className="knowledge-curriculum">
           <div className="knowledge-shell">
             <div className="knowledge-section-heading">
-              <div><h2>Khung kiến thức: 8 chương</h2><p>Đi từ nền tảng quản lý tiền đến tín dụng, rủi ro và đầu tư dài hạn.</p></div>
-              <span><BookOpenCheck /> Mỗi chương gồm câu chuyện, lựa chọn, mini-game và quiz</span>
+              <div><h2>Hành trình 14 ngày</h2><p>Bốn mốc để xem trước câu chuyện và kỹ năng trẻ sẽ luyện tập.</p></div>
+              <span><BookOpenCheck /> Câu chuyện thay đổi theo lựa chọn của trẻ</span>
             </div>
             <div className="knowledge-chapters">
-              {chapters.map((chapter) => (
-                <article className="knowledge-chapter" key={chapter.number}>
-                  <div className="knowledge-chapter__image"><img src={chapter.image} alt="" loading="lazy" decoding="async" /></div>
+              {milestones.map(([days, title, image, goals]) => (
+                <article className="knowledge-chapter" key={days}>
+                  <div className="knowledge-chapter__image"><img src={`/images/home-new/${image}`} alt="" loading="lazy" decoding="async" /></div>
                   <div className="knowledge-chapter__content">
-                    <div className="knowledge-chapter__title"><span>Chương {chapter.number}</span><h3>{chapter.title}</h3></div>
-                    <ul>{chapter.goals.map((goal) => <li key={goal}><Check /> <span>{goal}</span></li>)}</ul>
+                    <div className="knowledge-chapter__title"><span>{days}</span><h3>{title}</h3></div>
+                    <ul>{goals.map((goal) => <li key={goal}><Check /> <span>{goal}</span></li>)}</ul>
                     <p className="knowledge-chapter__game"><Gamepad2 /><strong>Mini-game:</strong> {chapter.game}</p>
                   </div>
                 </article>
@@ -165,7 +113,7 @@ export default function KnowledgeFramework() {
         <section className="knowledge-source">
           <div className="knowledge-shell knowledge-source__inner">
             <ShieldCheck />
-            <div><h2>Nội dung có định hướng rõ ràng</h2><p>Khung học tập được tổng hợp từ các năng lực tài chính cá nhân phổ biến của CEE/Jump$tart, CFPB, FDIC Money Smart và OECD/INFE, sau đó điều chỉnh thành tình huống phù hợp với học sinh Việt Nam. Đây là nguồn tham chiếu nội dung, không phải tuyên bố chứng nhận.</p></div>
+            <div><h2>Nội dung có định hướng rõ ràng</h2><p>Trẻ luyện cách dành tiền cho mục tiêu, giữ lời hẹn và phân biệt tiền của mình với tiền cần trả lại qua những tình huống trong khu phố.</p></div>
           </div>
         </section>
 
