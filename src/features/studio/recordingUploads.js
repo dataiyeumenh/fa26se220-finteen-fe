@@ -37,8 +37,33 @@ export async function uploadSceneRecording(code, sceneId, file, client = studioA
   const body = new FormData();
   body.append('file', file);
   const params = new URLSearchParams({ sceneId });
+  const seconds = await recordingSeconds(file);
+  if (seconds != null) params.set('seconds', String(seconds));
   const result = await client.upload(`/api/studio/chapters/${encodeURIComponent(code)}/voice/files?${params}`, body);
   const key = uploadedVoiceKey(result?.voice);
   if (!key || (result.key && result.key !== key)) throw new Error('Máy chủ chưa trả mã bản thu hợp lệ. Chưa gắn tệp vào cảnh.');
   return { ...result, key, sceneId };
+}
+
+async function recordingSeconds(file) {
+  if (typeof Audio === 'undefined' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return null;
+  const url = URL.createObjectURL(file);
+  try {
+    return await new Promise(resolve => {
+      const audio = new Audio();
+      const done = value => {
+        audio.removeAttribute('src');
+        audio.load();
+        resolve(value);
+      };
+      audio.addEventListener('loadedmetadata', () => {
+        const value = Number.isFinite(audio.duration) && audio.duration > 0 ? Math.round(audio.duration) : null;
+        done(value);
+      }, { once: true });
+      audio.addEventListener('error', () => done(null), { once: true });
+      audio.src = url;
+    });
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }

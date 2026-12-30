@@ -163,7 +163,7 @@ export default function EditorPage({ notify, code, onNavigationStateChange, save
     const request = fresh ? Promise.resolve({ draft: { status: 'MỚI', revision: 0 }, content: template(code) }) : studioApi.get(`/api/studio/chapters/${encodeURIComponent(code)}/draft`)
     request.then(result => {
       if (!active) return
-      setMeta(result.draft); setContent(prepareDraftV2(result.content)); setIdx(0); setLoadError('')
+      setMeta(result.draft); setContent(prepareDraftV2(result.content)); setWarnings(describeDraftWarnings(result.warnings || [], result.content?.scenes || [])); setIdx(0); setLoadError('')
     }).catch(error => { if (active) setLoadError(formatError(error)) })
     return () => { active = false }
   }, [code, search, attempt])

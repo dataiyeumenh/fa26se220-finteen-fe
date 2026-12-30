@@ -45,6 +45,9 @@ function Options({ run }) {
   const gallery = question.options.some(option => option.picture);
   return <div className="run-question">
     <h2 aria-live="polite">{question.text}</h2>
+    {gallery && question.options.length > 8 && (
+      <p className="run-gallery-guide">Có {question.options.length} hình. Cuộn xuống để xem thêm ↓</p>
+    )}
     <div className={gallery ? "run-options gallery" : "run-options"}>
       {question.options.map(option => <button key={option.id} type="button" disabled={!run.ready}
         aria-pressed={run.selected === option.id} onKeyDown={ignoreRepeat} onClick={() => run.choose(option.id)}>

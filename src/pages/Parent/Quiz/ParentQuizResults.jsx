@@ -1,15 +1,19 @@
 import { useAutoRefresh } from '../../../hooks/useAutoRefresh.js';
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Eye, RefreshCw } from "lucide-react";
 import { Empty, Heading, Notice } from "../../../features/workspace/ui";
 import { teacherQuizApi } from "../../Teacher/Quiz/api/teacherQuizApi";
 import { QuizResults } from "../../Teacher/Quiz/components/TeacherQuizContent";
 
 export default function ParentQuizResults() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedQuizId = searchParams.get("quiz");
   const [quizzes, setQuizzes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [selectedQuiz, setSelectedQuiz] = useState(null);
+  const [selectedQuizId, setSelectedQuizId] = useState(() => requestedQuizId || "");
+  const selectedQuiz = quizzes.find((quiz) => String(quiz.id) === String(selectedQuizId)) || null;
   const [revision, setRevision] = useState(0);
 
   useEffect(() => {
@@ -64,11 +68,16 @@ export default function ParentQuizResults() {
             <td><strong>{quiz.title}</strong></td>
             <td>{quiz.familyName || "Gia đình"}</td>
             <td>{quiz.submittedCount ?? "—"}</td>
-            <td><button className="ws-btn compact" onClick={() => setSelectedQuiz(quiz)}><Eye size={15} /> Xem kết quả</button></td>
+            <td><button className="ws-btn compact" onClick={() => setSelectedQuizId(String(quiz.id))}><Eye size={15} /> Xem kết quả</button></td>
           </tr>)}</tbody>
         </table></div> : <Empty>Chưa có bài trắc nghiệm sau chương. Bài sẽ xuất hiện theo tiến trình học của các con.</Empty>}
       </section>
     )}
-    {selectedQuiz && <QuizResults key={selectedQuiz.id} quiz={selectedQuiz} family onClose={() => setSelectedQuiz(null)} />}
+    {selectedQuiz && <QuizResults key={selectedQuiz.id} quiz={selectedQuiz} family onClose={() => {
+      setSelectedQuizId("");
+      const next = new URLSearchParams(searchParams);
+      next.delete("quiz");
+      setSearchParams(next, { replace: true });
+    }} />}
   </>;
 }

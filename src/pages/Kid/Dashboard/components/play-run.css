@@ -26,7 +26,11 @@
 .run-notice button,.run-dialog button {display:block;margin:16px auto}
 .run-question {bottom:20%;max-height:38%;width:min(82%,1100px);padding:22px;overflow:auto}
 .run-options {display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
-.run-options.gallery {grid-template-columns:repeat(4,1fr)}
+.run-question:has(.gallery) {bottom:4%;max-height:92%;width:min(72%,920px);scrollbar-gutter:stable}
+.run-question:has(.gallery) h2 {margin-bottom:6px}
+.run-gallery-guide {margin:0 0 12px;color:#67502f;font-weight:600}
+.run-options.gallery {grid-template-columns:repeat(4,minmax(0,1fr))}
+.run-options.gallery button {padding:10px}
 .run-options button {border:2px solid #ddceb3;border-radius:15px;padding:14px;text-align:left;background:white;overflow-wrap:anywhere}
 .run-options button:enabled:hover,.run-options button[aria-pressed=true] {background:#fff2bf;border-color:#c48b20}
 .run-options small,.run-options b {display:block;margin-bottom:5px}

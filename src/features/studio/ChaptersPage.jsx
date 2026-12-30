@@ -38,6 +38,8 @@ function ChapterRow({ draft, actor, busy, onAction, onWithdraw }) {
     <div className="sp-chapter-main">
       <div className="sp-chapter-title"><h3>{draft.title || draft.code}</h3><Tag tone={draft.status}>{STATUS_LABEL[draft.status] || draft.status}</Tag></div>
       <p className="sp-chapter-line"><span>{draft.code}</span> · Bản nháp #{draft.revision}{activityAt ? ` · Cập nhật ${shortTime(activityAt)}` : ''}</p>
+      {draft.changeNote && <p className="sp-chapter-feedback"><strong>Ghi chú thay đổi:</strong> {draft.changeNote}</p>}
+      {draft.reviewNote && <p className="sp-chapter-feedback"><strong>Phản hồi duyệt:</strong> {draft.reviewNote}</p>}
       {turn && <span className="sp-chapter-next"><span aria-hidden="true" />{TURN_LABEL[turn]}</span>}
     </div>
     <div className="sp-chapter-actions">

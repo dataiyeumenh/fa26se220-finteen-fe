@@ -162,7 +162,13 @@ export default function AuthForm({ registration = false, internal = false }) {
       }
       navigate(completeLogin(auth, internal), { replace: true });
     } catch (err) {
-      setError(registration ? err.message : loginErrorMessage(err));
+      if (!registration && !kid && !internal && err?.code === 3011) {
+        setEmail(String(form.get("identifier")).trim());
+        setOtpMode("verify");
+        setMessage("Email này cần xác minh trước khi đăng nhập.");
+      } else {
+        setError(registration ? err.message : loginErrorMessage(err));
+      }
     } finally {
       setBusy(false);
     }
