@@ -53,16 +53,15 @@ export default function KidDashboard() {
       </section>
       <section className="kid-home-curriculum" aria-labelledby="curriculum-title">
         <header>
-          <div><h2 id="curriculum-title">Những mốc trong kỳ nghỉ hè</h2><p>Từ những đồng xu đầu tiên đến ngày hội khu phố.</p></div>
+          <div><h2 id="curriculum-title">Những mốc trong kỳ nghỉ hè</h2></div>
         </header>
         <div className="kid-home-curriculum-grid">
-          {milestones.map(({ days, title, image, description }) => (
+          {milestones.map(({ days, title, image }) => (
             <article key={days}>
               <div className="kid-home-curriculum-image"><img src={`/images/home-new/${image}`} alt="" loading="lazy" decoding="async" /></div>
               <div className="kid-home-curriculum-copy">
                 <p>{days}</p>
                 <h3>{title}</h3>
-                <div>{description}</div>
               </div>
             </article>
           ))}

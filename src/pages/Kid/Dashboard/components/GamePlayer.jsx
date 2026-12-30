@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { ArrowRight, Coins, Home } from "lucide-react";
 import SceneVoice from "./game/SceneVoice";
@@ -78,7 +78,8 @@ export default function GamePlayer({ run, name, demo }) {
     for (const url of block?.preload || []) new Image().src = url;
   }, [block]);
   if (phase === "LOGIN") return <Navigate replace to="/login?as=kid" />;
-  if (["OFFLINE", "RECONNECTING"].includes(phase)) return <Connection run={run} />;
+  const paused = phase === "OFFLINE" || phase === "RECONNECTING";
+  if (paused && !block) return <section className="play-run"><Connection run={run} /></section>;
   const messages = {
     NOT_STARTED: `Chào ${name || "em"}! Cùng bắt đầu hành trình nhé!`,
     NEED_GOAL: goalMessage, LOADING: "Đang tải hành trình…",
@@ -90,10 +91,11 @@ export default function GamePlayer({ run, name, demo }) {
     {["NEED_GOAL","ERROR"].includes(phase) && <button onClick={run.retry}>Thử lại</button>}
     <Link to={home}>Về trang chính</Link>
   </section>;
-  const asking = phase === "ASKING" || phase === "SENDING";
+  const asking = phase === "ASKING" || phase === "SENDING" || (paused && !beat && block.question != null);
   const finished = phase === "FINISHED";
   const day = asking ? block.day : scene?.day ?? block.day;
   return <section className="play-run">
+    {paused && <Connection run={run} />}
     <div className="run-bar">
       <Link to={home} aria-label="Về trang chính"><Home /></Link>
       <strong>Ngày {day}/14 {periods[scene?.period] && `· ${periods[scene.period]}`}</strong>
@@ -108,7 +110,7 @@ export default function GamePlayer({ run, name, demo }) {
           <div aria-live="polite">{Object.hasOwn(names, scene?.speaker) && <b>{names[scene.speaker]}</b>}
             <p>{scene?.text}</p>
           </div>
-          {beat?.voiceUrl && <SceneVoice key={block.step + ":" + run.index} src={beat.voiceUrl} />}
+          {!paused && beat?.voiceUrl && <SceneVoice key={block.step + ":" + run.index} src={beat.voiceUrl} />}
           {finished ? <Link to={demo ? "/register" : home}>{demo ? "Đăng ký để chơi tiếp" : "Về trang chính"}</Link> :
             <button type="button" onKeyDown={ignoreRepeat} onClick={run.advance}>Tiếp <ArrowRight size={18} /></button>}
         </div>}

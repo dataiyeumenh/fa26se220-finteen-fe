@@ -23,12 +23,9 @@ test('production keeps game images from all eight chapter snapshots, including J
   for (const chapter of result.snapshot.chapters) chapter.localImages.forEach(visit)
 })
 
-test('dynamic map regions and Savings Race sprites survive filtering', () => {
-  for (const region of ['01-home', '02-new-steps', '03-build', '04-horizon']) {
-    assert.ok(included.has(`/images/map/journey-v2/finteen-map-${region}.webp`))
-  }
-  for (const sprite of ['gold-coin', 'piggy-bank']) {
-    assert.ok(included.has(`/images/finteen-v2/chapter-02/asset-mini-game/savings-race/${sprite}.webp`))
+test('all four summer maps survive production filtering', () => {
+  for (const region of ['lane', 'park', 'market', 'festival']) {
+    assert.ok(included.has(`/images/map/summer-${region}.webp`))
   }
   assert.deepEqual(imageReferences('src={`/images/map/region-${region.file}.png`}'), ['/images/map/region-'])
 })

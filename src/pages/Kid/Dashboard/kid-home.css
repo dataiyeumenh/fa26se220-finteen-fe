@@ -161,7 +161,6 @@
   font-weight: 850;
 }
 .kid-home-curriculum-copy h3 { margin: 0; font-size: 17px; line-height: 1.25; }
-.kid-home-curriculum-copy > div { color: #685939; line-height: 1.5; }
 
 .kid-home-quick-question {
   display: grid;
@@ -224,7 +223,6 @@
   .kid-home-curriculum-grid { gap: 10px; }
   .kid-home-curriculum-copy { padding: 10px; }
   .kid-home-curriculum-copy h3 { font-size: 15px; }
-  .kid-home-curriculum-copy > div { font-size: 13px; }
   .kid-home-actions button { flex: 1 1 100%; }
 }
 

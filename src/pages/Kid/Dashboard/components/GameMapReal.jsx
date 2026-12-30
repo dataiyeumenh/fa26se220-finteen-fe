@@ -6,9 +6,9 @@ import "./journey-map.css";
 // Percentages measured from the upper left of each illustration.
 const maps = [
   { file: "/images/map/summer-lane.webp", points: [[17, 65.7], [49.1, 44.8], [81.8, 65.8]] },
-  { file: "/images/map/summer-park.webp", points: [[12.1, 65.2], [31.2, 52.4], [49.9, 66.5], [68.4, 52.4], [87.6, 65.2]] },
-  { file: "/images/map/summer-market.webp", points: [[12.2, 63.2], [31.3, 48.5], [49.8, 64], [68, 48.5], [87.6, 63.2]] },
-  { file: "/images/map/summer-festival.webp", points: [[49.8, 66.5]] },
+  { file: "/images/map/summer-park.webp", points: [[14.7, 66], [34.7, 53.8], [65, 53.8], [85.2, 66]] },
+  { file: "/images/map/summer-market.webp", points: [[14.2, 63.4], [33.7, 48.6], [65.7, 48.6], [86, 63.4]] },
+  { file: "/images/map/summer-festival.webp", points: [[29, 68], [50, 60.8], [71, 68]] },
 ];
 
 export default function GameMap({ run, onResume }) {
