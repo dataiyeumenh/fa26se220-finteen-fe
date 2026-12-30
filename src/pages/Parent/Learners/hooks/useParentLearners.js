@@ -81,7 +81,7 @@ export default function useParentLearners() {
         await refresh();
         return result;
       } catch (actionError) {
-        const text = errorMessage(actionError);
+        const text = actionError.code === 7009 ? "Bé vừa bắt đầu chơi. Món mục tiêu đã được khóa. Hãy làm mới danh sách." : errorMessage(actionError);
         setError(text);
         throw new Error(text, { cause: actionError });
       }
@@ -100,9 +100,9 @@ export default function useParentLearners() {
         ),
       closeGroup: () =>
         run(() => auth.closeGroup(group.id), "Đã kết thúc nhóm."),
-      openSlot: ({ displayName, pin }) =>
+      openSlot: ({ displayName, pin, goalName }) =>
         run(
-          () => auth.openSlot({ groupId: group.id, displayName, pin }),
+          () => auth.openSlot({ groupId: group.id, displayName, pin, goalName }),
           "Đã tạo hồ sơ trẻ. Hãy sao chép mã đăng nhập trên thẻ và đưa mã PIN vừa đặt cho trẻ.",
         ),
       openSlots: (items) =>
@@ -110,9 +110,9 @@ export default function useParentLearners() {
           () => auth.openSlots(group.id, items),
           `Đã tạo ${items.length} hồ sơ trẻ.`,
         ),
-      changeSlotPin: (slotId, displayName, pin) =>
+      changeSlotPin: (slotId, displayName, pin, goalName) =>
         run(
-          () => auth.updateSlot(slotId, displayName, pin),
+          () => auth.updateSlot(slotId, displayName, pin, goalName),
           "Đã cập nhật tên và mã PIN hồ sơ.",
         ),
       wipeSlot: (slotId) =>

@@ -23,11 +23,14 @@ async function getJson(path) {
     );
   }
   const data = await response.json().catch(() => null);
-  if (!response.ok || data?.code !== 0)
-    throw new Error(
+  if (!response.ok || data?.code !== 0) {
+    const error = new Error(
       vietnameseApiMessage(data?.message, data?.code, response.status,
         "Không tải được nội dung. Vui lòng thử lại."),
     );
+    error.code = data?.code;
+    throw error;
+  }
   return data.result;
 }
 

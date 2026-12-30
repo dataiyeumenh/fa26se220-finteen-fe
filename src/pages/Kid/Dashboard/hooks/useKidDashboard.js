@@ -42,6 +42,9 @@ export default function useKidDashboard() {
     dashboard: learnerDashboard,
     loading: (!learnerDashboard && learnerDashboardLoading) || release.loading,
     error: learnerDashboardError || release.error,
+    homeNotice: learnerDashboardError || (release.unpublished
+      ? "Trò chơi chưa được phát hành. Em có thể xem bản đồ trước nhé!"
+      : release.error),
     refresh: () => { release.retry(); return refresh(true); },
     streak: progress?.streak || 0,
     completedChapters: progress?.completedChapters || 0,

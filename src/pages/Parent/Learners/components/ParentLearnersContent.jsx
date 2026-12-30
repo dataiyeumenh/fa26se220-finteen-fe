@@ -1,7 +1,6 @@
 import { BarChart3, Copy, KeyRound, Plus, RefreshCw, Trash2, Users } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { SlotPersonalization } from "../../../../features/personalization/SlotPersonalization.jsx";
 import {
   ActionForm,
   Empty,
@@ -147,7 +146,7 @@ export default function ParentLearnersContent({ learnerState }) {
             >
               <Users className="ws-slot-icon" />
               <h2>{slot.displayName || "Đã xóa dữ liệu"}</h2>
-              {slot.status !== "WIPED" && <SlotPersonalization slot={slot} />}
+              {slot.status !== "WIPED" && <p>{slot.goalName || "Chưa đặt món, bé chưa chơi được"}</p>}
               {slot.code && (
                 <div className="ws-code">
                   <code>{slot.code}</code>
@@ -200,13 +199,13 @@ export default function ParentLearnersContent({ learnerState }) {
           title={
             {
               create: "Tạo hồ sơ cho trẻ",
-              pin: "Sửa tên và mã PIN",
+              pin: "Sửa hồ sơ và món mục tiêu",
               wipe: "Xóa dữ liệu",
             }[modal.type]
           }
           description={
             modal.type === "pin"
-              ? `Đang cập nhật hồ sơ của ${modal.slot.displayName}. Để trống PIN nếu chỉ đổi tên.`
+              ? `Đang cập nhật hồ sơ của ${modal.slot.displayName}. Để trống PIN nếu muốn giữ mã cũ.`
               : modal.type === "wipe"
               ? "Thao tác này xóa tên, PIN và cá nhân hóa. Kết quả học tập được giữ ẩn danh, nhưng slot đã xóa sẽ không được hoàn lại vào ví."
               : undefined
@@ -221,11 +220,12 @@ export default function ParentLearnersContent({ learnerState }) {
                   actions.openSlot({
                     displayName: form.get("name"),
                     pin: form.get("pin"),
+                      goalName: form.get("goalName"),
                   }),
                 );
               if (modal.type === "pin")
                 return finish(
-                  actions.changeSlotPin(modal.slot.id, form.get("name"), form.get("pin")),
+                  actions.changeSlotPin(modal.slot.id, form.get("name"), form.get("pin"), form.get("goalName")),
                 );
               return finish(actions.wipeSlot(modal.slot.id));
             }}
@@ -235,6 +235,10 @@ export default function ParentLearnersContent({ learnerState }) {
                 Xóa là mất 1 slot vĩnh viễn, không trả lại ví. Không thể khôi phục tên, PIN hoặc cá nhân hóa.
               </p>
             )}
+            {modal.type !== "wipe" && <label>Món mục tiêu (không bắt buộc)
+              <input name="goalName" maxLength={40} defaultValue={modal.slot?.goalName || ""} disabled={modal.slot?.started} />
+              {modal.slot?.started && <small>Bé đã bắt đầu chơi nên không thể đổi món.</small>}
+            </label>}
             {["create", "pin"].includes(modal.type) && (
               <label>
                 Tên trẻ

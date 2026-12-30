@@ -1,7 +1,6 @@
 import { Copy, KeyRound, Plus, RefreshCw, ShieldCheck, Trash2, Users, XCircle } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { SlotPersonalization } from "../../../../features/personalization/SlotPersonalization.jsx";
 import {
   ActionForm,
   Empty,
@@ -281,6 +280,7 @@ function TeacherLearnerList({ learnerState }) {
         >
           <Plus size={16} /> Tạo học sinh
         </button>
+        <button className="ws-btn" disabled={group.closedAt || !available} onClick={() => setModal({ type: "bulk" })}>Tạo nhiều hồ sơ</button>
       </div>
       {available === 0 && !group.closedAt && (
         <p className="ws-notice" id="teacher-capacity-notice" role="status">
@@ -296,7 +296,7 @@ function TeacherLearnerList({ learnerState }) {
             >
               <Users className="ws-slot-icon" />
               <h2>{slot.displayName || "Đã xóa dữ liệu"}</h2>
-              {!group.closedAt && slot.status !== "WIPED" && <SlotPersonalization slot={slot} />}
+              {!group.closedAt && slot.status !== "WIPED" && <p>{slot.goalName || "Chưa đặt món, bé chưa chơi được"}</p>}
               {slot.code && (
                 <div className="ws-code">
                   <code>{slot.code}</code>
@@ -349,13 +349,14 @@ function TeacherLearnerList({ learnerState }) {
           title={
             {
               create: "Tạo hồ sơ học sinh",
-              pin: "Sửa tên và mã PIN",
+              bulk: "Tạo nhiều hồ sơ học sinh",
+              pin: "Sửa hồ sơ và món mục tiêu",
               wipe: "Xóa dữ liệu học sinh",
             }[modal.type]
           }
           description={
             modal.type === "pin"
-              ? `Đang cập nhật hồ sơ của ${modal.slot.displayName}. Để trống PIN nếu chỉ đổi tên.`
+              ? `Đang cập nhật hồ sơ của ${modal.slot.displayName}. Để trống PIN nếu muốn giữ mã cũ.`
               : modal.type === "wipe"
               ? "Thao tác này xóa tên, PIN và cá nhân hóa. Kết quả học tập được giữ ẩn danh, nhưng slot đã xóa sẽ không được hoàn lại vào ví."
               : undefined
@@ -366,13 +367,14 @@ function TeacherLearnerList({ learnerState }) {
             submit={modal.type === "wipe" ? "Xóa hồ sơ và mất 1 slot" : "Xác nhận"}
             onSubmit={(form) =>
               finish(
-                modal.type === "create"
+                modal.type === "bulk" ? actions.openSlots(parseSlots(form, available)) : modal.type === "create"
                   ? actions.openSlot({
                       displayName: form.get("name"),
                       pin: form.get("pin"),
+                      goalName: form.get("goalName"),
                     })
                   : modal.type === "pin"
-                    ? actions.changeSlotPin(modal.slot.id, form.get("name"), form.get("pin"))
+                    ? actions.changeSlotPin(modal.slot.id, form.get("name"), form.get("pin"), form.get("goalName"))
                     : actions.wipeSlot(modal.slot.id),
               )
             }
@@ -382,6 +384,11 @@ function TeacherLearnerList({ learnerState }) {
                 Xóa là mất 1 slot vĩnh viễn, không trả lại ví. Không thể khôi phục tên, PIN hoặc cá nhân hóa.
               </p>
             )}
+            {modal.type === "bulk" && <label>Mỗi dòng gồm tên học sinh và PIN 6 chữ số, cách nhau bằng dấu phẩy<textarea required rows={6} name="rows" placeholder="An, 123456" /></label>}
+            {modal.type !== "wipe" && <label>Món mục tiêu {modal.type === "bulk" && "chung cho cả nhóm"} (không bắt buộc)
+              <input name="goalName" maxLength={40} defaultValue={modal.slot?.goalName || ""} disabled={modal.slot?.started} />
+              {modal.slot?.started && <small>Bé đã bắt đầu chơi nên không thể đổi món.</small>}
+            </label>}
             {["create", "pin"].includes(modal.type) && (
                 <label>
                   Tên học sinh
@@ -413,4 +420,16 @@ function TeacherLearnerList({ learnerState }) {
       )}
     </>
   );
+}
+
+function parseSlots(form, available) {
+  const rows = form.get("rows").trim().split(/\r?\n/);
+  if (rows.length > available) throw new Error("Số học sinh vượt quá số hồ sơ còn trống.");
+  return rows.map((row, index) => {
+    const [displayName, pin, extra] = row.split(",").map(value => value.trim());
+    if (!displayName || displayName.length > 40 || !/^\d{6}$/.test(pin) || extra != null) {
+      throw new Error("Kiểm tra tên và mã PIN tại dòng " + (index + 1));
+    }
+    return { displayName, pin, goalName: form.get("goalName") };
+  });
 }
