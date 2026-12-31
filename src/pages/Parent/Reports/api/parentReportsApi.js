@@ -1,13 +1,11 @@
-import { auth } from "../../../../api/auth.api.js";
+﻿import { auth } from "../../../../api/auth.api.js";
 
-export const createParentReportsApi = (client) => ({
+export const createParentReportsApi = client => ({
   listGroups: () => client.accountRequest("/api/groups"),
-  getGroupReport: (groupId) =>
-    client.accountRequest(`/api/groups/${encodeURIComponent(groupId)}/report`),
-  getCourseReport: (groupId) =>
-    client.accountRequest(`/api/groups/${encodeURIComponent(groupId)}/reports/course`),
-  getChapterReport: (groupId, chapterNumber) =>
-    client.accountRequest(`/api/groups/${encodeURIComponent(groupId)}/reports/chapters/${encodeURIComponent(chapterNumber)}`),
+  listSlots: async id => {
+    const slots = await client.accountRequest(`/api/groups/${encodeURIComponent(id)}/slots`);
+    if (!Array.isArray(slots)) throw new Error("Không tải được danh sách hồ sơ con.");
+    return slots;
+  },
 });
-
 export const parentReportsApi = createParentReportsApi(auth);

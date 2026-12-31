@@ -1,4 +1,4 @@
-﻿import { createBrowserRouter, RouterProvider, Routes, Route, Navigate } from "react-router-dom";
+import { createBrowserRouter, RouterProvider, Routes, Route, Navigate } from "react-router-dom";
 
 import { lazy, Suspense } from "react";
 import "./styles/responsive.css";
@@ -39,7 +39,7 @@ const LearnerReport = lazy(() => import("@/pages/LearnerReport/LearnerReport"));
 const KidDashboard = lazy(() => import("@/pages/Kid/Dashboard/KidDashboard"));
 const KidLessons = lazy(() => import("@/pages/Kid/Dashboard/KidLessons"));
 const KidGamesPage = lazy(() => import("@/pages/Kid/Dashboard/KidGames"));
-const KidPersonalization = lazy(() => import("@/pages/Kid/Dashboard/KidPersonalization"));
+const KidWallet = lazy(() => import("@/pages/Kid/Dashboard/KidWallet"));
 import { GuestDemo } from "@/features/workspace/KidPages";
 
 // Layout và kiểm tra quyền truy cập
@@ -49,7 +49,6 @@ import {
   AccountHome,
   LessonsEntry,
   LegacyGameEntry,
-  ChapterGuard,
 } from "@/features/workspace/Guards";
 
 function AdultLearners() {
@@ -151,15 +150,13 @@ function AppRoutes() {
           <Route element={<RequireAccount roles={["kid"]} />}>
             <Route element={<DashboardShell />}>
               <Route path="/dashboard/kid" element={<KidDashboard />} />
-              <Route path="/dashboard/kid/games" element={<ChapterGuard><KidGamesPage /></ChapterGuard>} />
-              <Route path="/dashboard/kid/personalization" element={<KidPersonalization />} />
+              <Route path="/dashboard/kid/games" element={<Navigate to="/dashboard/kid/play" replace />} />
+              <Route path="/dashboard/kid/wallet" element={<KidWallet />} />
               <Route path="/dashboard/kid/lessons" element={<KidLessons />} />
               <Route
                 path="/dashboard/kid/play"
                 element={
-                  <ChapterGuard>
-                    <KidGamesPage />
-                  </ChapterGuard>
+                  <KidGamesPage />
                 }
               />
               <Route
@@ -178,16 +175,14 @@ function AppRoutes() {
             </Route>
           </Route>
 
-          {/* 4. RIÊNG GUEST — chỉ dùng thử chương 1, không vào khu vực Kid */}
+          {/* 4. RIÊNG GUEST — chỉ dùng thử ngày 1, không vào khu vực Kid */}
           <Route element={<RequireAccount roles={["guest"]} />}>
             <Route element={<DashboardShell />}>
               <Route path="/dashboard/demo" element={<GuestDemo />} />
               <Route
                 path="/dashboard/demo/play"
                 element={
-                  <ChapterGuard>
-                    <KidGamesPage />
-                  </ChapterGuard>
+                  <KidGamesPage />
                 }
               />
             </Route>

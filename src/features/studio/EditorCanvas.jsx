@@ -680,6 +680,12 @@ export default function EditorCanvas(props) {
           Nháp đang chờ duyệt. Người biên tập cần rút nháp trước khi chỉnh sửa.
         </p>
       )}
+      {(meta?.changeNote || meta?.reviewNote) && (
+        <div className="scene-editor-notice" role="note">
+          {meta.changeNote && <p><strong>Ghi chú thay đổi:</strong> {meta.changeNote}</p>}
+          {meta.reviewNote && <p><strong>Phản hồi của người duyệt:</strong> {meta.reviewNote}</p>}
+        </div>
+      )}
       {meta?.status === "RELEASED" && write && (
         <p className="scene-editor-notice">
           Lưu thay đổi sẽ tạo bản nháp số {meta.revision + 1}. Bản trẻ đang chơi

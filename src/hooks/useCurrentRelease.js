@@ -11,7 +11,7 @@ export function useCurrentRelease({ autoRefresh = true } = {}) {
       if (!Array.isArray(release?.chapters)) throw new Error("Không tải được danh sách chương.");
       if (active) setResult({ attempt, chapters: release.chapters, error: "" });
     }).catch((error) => {
-      if (active) setResult({ attempt, chapters: [], error: error.message });
+      if (active) setResult({ attempt, chapters: [], error: error.message, unpublished: error.code === 1003 });
     });
     return () => { active = false; };
   }, [attempt]);
@@ -24,6 +24,7 @@ export function useCurrentRelease({ autoRefresh = true } = {}) {
   return {
     chapters: current ? result.chapters : [],
     loading: !current,
+    unpublished: current && result.unpublished,
     error: current ? result.error : "",
     retry: () => setAttempt((value) => value + 1),
   };

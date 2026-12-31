@@ -468,13 +468,11 @@ function InternalAccounts({
   const { rows, loading, error, reload } = useAdminRoleAccounts(
     reloadKey,
     search.trim(),
+    roleFilter,
     page,
     size,
   );
-  const visibleRows = rows.filter((row) => {
-    const matchesRole = !roleFilter || row.roles?.includes(roleFilter);
-    return matchesRole;
-  });
+  const visibleRows = rows;
   return (
     <section className="admin-card admin-table-card admin-section">
       <div className="admin-section-heading">
@@ -517,7 +515,10 @@ function InternalAccounts({
             <select
               value={roleFilter}
               disabled={disabled}
-              onChange={(event) => setRoleFilter(event.target.value)}
+              onChange={(event) => {
+                setRoleFilter(event.target.value);
+                setPage(0);
+              }}
             >
               <option value="">Tất cả vai trò</option>
               {ROLE_OPTIONS.map((role) => (

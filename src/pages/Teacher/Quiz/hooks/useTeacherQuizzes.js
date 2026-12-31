@@ -47,7 +47,7 @@ export default function useTeacherQuizzes({ requestedQuizId = "", requestedSlotI
       setGroups(rows);
       setGroupId(
         (old) =>
-          requestedQuiz?.groupId || old || rows.find((item) => !item.closedAt)?.id || rows[0]?.id || "",
+          requestedQuiz?.quiz?.groupId || requestedQuiz?.groupId || old || rows.find((item) => !item.closedAt)?.id || rows[0]?.id || "",
       );
     } catch (value) {
       setError(quizError(value));
@@ -202,7 +202,7 @@ export function useTeacherQuizDetail(quizId) {
   return { detail, error };
 }
 
-export function useTeacherQuizResults(quizId, includeAttemptStats = true) {
+export function useTeacherQuizResults(quizId) {
   const [data, setData] = useState(null);
   const [slotResult, setSlotResult] = useState(null);
   const [viewingSlotId, setViewingSlotId] = useState("");
@@ -210,26 +210,8 @@ export function useTeacherQuizResults(quizId, includeAttemptStats = true) {
   const loadResults = useCallback(async () => {
     const value = await auth.getQuizResults(quizId);
     const receivedAt = Date.now();
-    if (!includeAttemptStats) return { ...value, receivedAt };
-    // Try the paper endpoint when the result list omits attempt metadata.
-    const rows = await Promise.all((value?.rows || []).map(async (row) => {
-      if (!(row.attempted || row.state === "SUBMITTED") ||
-          ((row.leaveCount != null || row.attempt?.leaveCount != null) &&
-           (row.deadlineAt || row.attempt?.deadlineAt || row.remainingSeconds != null))) return row;
-      try {
-        const paper = await auth.getQuizSlotResult(quizId, row.slotId);
-        return { ...paper, ...row, attempt: { ...paper?.attempt, ...row.attempt },
-          leaveCount: row.leaveCount ?? paper?.leaveCount,
-          deadlineAt: row.deadlineAt ?? paper?.deadlineAt,
-          startedAt: row.startedAt ?? paper?.startedAt,
-          submittedAt: row.submittedAt ?? paper?.submittedAt,
-          remainingSeconds: row.remainingSeconds ?? paper?.remainingSeconds };
-      } catch {
-        return row;
-      }
-    }));
-    return { ...value, rows, receivedAt };
-  }, [quizId, includeAttemptStats]);
+    return { ...value, receivedAt };
+  }, [quizId]);
   useEffect(() => {
     let active = true;
     loadResults()

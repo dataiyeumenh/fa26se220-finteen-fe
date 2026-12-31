@@ -24,12 +24,13 @@ export const createParentLearnersApi = (client) => ({
     client.accountRequest(`/api/groups/${encodeURIComponent(groupId)}/close`, {
       method: "POST",
     }),
-  openSlot: ({ groupId, displayName, pin, badge }) =>
+  openSlot: ({ groupId, displayName, pin, badge, goalName }) =>
     client.accountRequest("/api/slots", {
       body: {
         groupId,
         displayName: displayName.trim(),
         pin,
+        ...(goalName?.trim() ? { goalName: goalName.trim() } : {}),
         ...(badge ? { badge } : {}),
       },
     }),
@@ -40,13 +41,14 @@ export const createParentLearnersApi = (client) => ({
           groupId,
           displayName: item.displayName.trim(),
           pin: item.pin,
+          ...(item.goalName?.trim() ? { goalName: item.goalName.trim() } : {}),
         })),
       },
     }),
-  updateSlot: (slotId, displayName, pin) =>
+  updateSlot: (slotId, displayName, pin, goalName) =>
     client.accountRequest(`/api/slots/${encodeURIComponent(slotId)}`, {
       method: "PATCH",
-      body: { displayName: displayName.trim(), ...(pin ? { pin } : {}) },
+      body: { displayName: displayName.trim(), ...(pin ? { pin } : {}), ...(goalName != null ? { goalName: goalName.trim() } : {}) },
     }),
   wipeSlot: (slotId) =>
     client.accountRequest(`/api/slots/${encodeURIComponent(slotId)}`, {

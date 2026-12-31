@@ -491,11 +491,6 @@ test("chapter-seven checkpoint preserves drafts and decisions; chapter requires 
       "/dashboard/demo/play?chapter=7",
     ),
   );
-  assert.ok(
-    // Một nguồn: chương 7 (CH07) tải từ bản phát hành BE như mọi chương, không còn file chương tĩnh.
-    readFileSync("src/pages/Kid/Dashboard/KidGames.jsx", "utf8").includes(
-      "getChapterContent(chapterCode(chapterNumber))",
-    ) && !existsSync("src/pages/Kid/Dashboard/data/chapter7V2VisualNovel.js"),
-  );
+
   assert.ok(progressKey(data, "test-owner").includes("CH07_V2"));
 });

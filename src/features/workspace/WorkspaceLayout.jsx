@@ -11,6 +11,7 @@ import {
   LogOut,
   Package,
   MapPinned,
+  Wallet,
   Play,
   AlertTriangle,
   Bell,
@@ -55,10 +56,7 @@ const preloadDashboardRoute = (path, role) => {
       : import("@/pages/Parent/Learners/ParentLearners");
   } else if (path === "/dashboard/reports") {
     request = role === "teacher"
-      ? Promise.all([
-          import("@/pages/Teacher/Reports/TeacherReports"),
-          import("@/pages/Teacher/Reports/components/TeacherReportCharts"),
-        ])
+      ? import("@/pages/Teacher/Reports/TeacherReports")
       : import("@/pages/Parent/Reports/ParentReports");
   } else if (path === "/dashboard/groups") {
     request = import("@/pages/Teacher/Groups/TeacherGroups");
@@ -79,7 +77,7 @@ export default function WorkspaceLayout({ children }) {
   const navigationPath = !learner && /^\/dashboard\/learners\/[^/]+\/?$/.test(location.pathname)
     ? "/dashboard/reports"
     : location.pathname.replace(/\/+$/, "") || "/";
-  const familyChild = learner && (actor?.learnerRole === "child" || actor?.plan === "parent");
+
   const teacher = actor?.role === "teacher";
   const paid = actor?.role === "parent" || teacher;
   const dualContext =
@@ -197,13 +195,14 @@ export default function WorkspaceLayout({ children }) {
     ? [
         ["/dashboard/kid", "Trang chủ", Home],
         ["/dashboard/kid/lessons", "Hành trình", MapPinned],
-        ["/dashboard/kid/quiz", familyChild ? "Bài sau chương" : "Quiz", ClipboardList],
+        ["/dashboard/kid/wallet", "Ví xu", Wallet],
+        ["/dashboard/kid/quiz", "Bài kiểm tra", ClipboardList],
       ]
     : [
         ["/dashboard", "Tổng quan", Home],
         ["/dashboard/plans", "Gói học tập", Package],
         ...(actor?.role === "guest"
-          ? [["/dashboard/demo", "Dùng thử chương 1", Play]]
+          ? [["/dashboard/demo", "Dùng thử ngày đầu", Play]]
           : []),
         ...(paid
           ? [
@@ -507,9 +506,7 @@ export default function WorkspaceLayout({ children }) {
                     </div>
                   )}
                   <div className="ws-dropdown-links">
-                    <Link to={learner ? "/dashboard/kid/personalization" : "/dashboard/settings"} onClick={closeMenus}>
-                      <Settings size={17} /> {learner ? "Cá nhân hoá của em" : "Quản lý tài khoản"}
-                    </Link>
+                    {!learner && <Link to="/dashboard/settings" onClick={closeMenus}><Settings size={17} /> Quản lý tài khoản</Link>}
                     {!learner && (
                       <Link to="/dashboard/plans" onClick={closeMenus}>
                         <Package size={17} /> Xem các gói học tập

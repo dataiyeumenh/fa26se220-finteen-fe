@@ -30,7 +30,11 @@ export default function SchemaFields({ schema, scene, update, disabled }) {
           value?.properties?.type?.const === scene.type ||
           value?.properties?.type?.enum?.includes(scene.type),
       ) || item;
-  const fields = Object.entries(selected?.properties || {}).filter(
+  const serverFields = schema?.sceneTypes?.[scene.type]?.fields;
+  const definitions = serverFields && !Array.isArray(serverFields)
+    ? serverFields
+    : selected?.properties || {};
+  const fields = Object.entries(definitions).filter(
     ([key, definition]) =>
       ![
         "id",

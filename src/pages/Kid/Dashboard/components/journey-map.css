@@ -1,4 +1,4 @@
-﻿.journey-map {
+.journey-map {
   font-family: "Be Vietnam Pro", sans-serif;
   color: #34394f;
 }
@@ -71,7 +71,7 @@
 .atlas-world {
   position: relative;
   width: 100%;
-  min-width: 800px;
+  min-width: 798px;
   isolation: isolate;
   container-type: inline-size;
   overflow: hidden;
@@ -107,8 +107,8 @@
 }
 .atlas-stop {
   position: absolute;
-  width: 18%;
-  height: 17%;
+  width: 9%;
+  aspect-ratio: 1;
   transform: translate(-50%, -50%);
   display: flex;
   flex-direction: column;
@@ -147,22 +147,39 @@
 .atlas-stop:hover:not(:disabled) .atlas-medal {
   transform: translateY(-5px);
 }
+
+.journey-map .atlas-stop.complete:disabled {
+  opacity:1;
+  filter:none;
+}
 .atlas-stop.complete .atlas-medal {
-  background: #b9e9d0;
-  outline-color: #4a9f79;
-  box-shadow:
-    0 6px 0 #519b77,
-    0 10px 14px #40578318;
+  width:7.7cqw;
+  height:7.7cqw;
+  font-size:3.3cqw;
+  color:white;
+  text-shadow:0 2px #064f39;
+  background:linear-gradient(#11a56e,#006044);
+  border:3px solid #fffbea;
+  outline:2px solid #064f39;
+  box-shadow:inset 0 0 0 2px #60ce9d,0 5px #074734,0 10px 14px #40290744;
 }
 .atlas-check {
-  position: absolute;
-  right: -8px;
-  bottom: -4px;
-  border: 2px solid #ffffff;
-  background: #26795e;
-  color: white;
-  border-radius: 50%;
-  padding: 4px;
+  position:absolute;top:80%;
+  display:flex;align-items:center;gap:.4cqw;
+  padding:.32cqw .85cqw;white-space:nowrap;
+  border:2px solid #fff9df;
+  background:#00533c;color:white;
+  border-radius:20px;
+  font-size:clamp(12px,1.15cqw,20px);
+  font-weight:800;
+  box-shadow:0 3px 0 #073e2b;
+}
+.atlas-check svg {width:1.55cqw;height:1.55cqw;color:#ffea85}
+.atlas-tabs button > .atlas-stage-check {
+  opacity:1;
+  display:grid;place-items:center;
+  flex:none;width:29px;height:29px;border-radius:50%;
+  background:#06694d;color:white;
 }
 .atlas-stop.locked,
 .atlas-label.locked {
@@ -222,70 +239,6 @@
   border: 7px solid transparent;
   border-top-color: #ffe43b;
 }
-.atlas-stop-action {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  margin-top: 9px;
-  color: #445570;
-  font-size: clamp(10px, 0.9cqw, 14px);
-  font-weight: 700;
-}
-.atlas-label {
-  position: absolute;
-  transform: translateX(-50%);
-  width: 22%;
-  padding: 8px 12px;
-  border: 1px solid #dde1ea;
-  border-radius: 12px;
-  background: #ffffff;
-  text-align: center;
-  box-shadow: 0 3px 0 #40578310;
-  cursor: pointer;
-}
-.atlas-label > span:first-child {
-  display: block;
-  color: #65718a;
-  font-size: clamp(9px, 0.75cqw, 12px);
-  letter-spacing: 1px;
-  font-weight: 700;
-}
-.atlas-label strong {
-  display: block;
-  font-family: "Baloo 2", sans-serif;
-  font-size: clamp(17px, 1.7cqw, 26px);
-  font-weight: 800;
-  line-height: 1.15;
-  color: #30354d;
-  margin: 3px 0;
-}
-.atlas-label small {
-  font-size: clamp(10px, 0.8cqw, 13px);
-  color: #69718a;
-}
-.atlas-label-track {
-  display: block;
-  height: 4px;
-  background: #e4e9f3;
-  border-radius: 4px;
-  overflow: hidden;
-  margin-top: 6px;
-}
-.atlas-label-track i {
-  display: block;
-  height: 100%;
-  background: #6389ce;
-}
-.atlas-label.current {
-  border: 2px solid #e0ca32;
-  background: #fff6b5;
-}
-.atlas-label.current .atlas-label-track i {
-  background: #c6a600;
-}
-.atlas-label.complete .atlas-label-track i {
-  background: #32956c;
-}
 .atlas-navigation {
   display: flex;
   align-items: center;
@@ -308,61 +261,17 @@
   opacity: 0.35;
   cursor: default;
 }
-.atlas-timeline {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  position: relative;
-}
-.atlas-timeline::before {
-  content: "";
-  height: 2px;
-  position: absolute;
-  left: 0;
-  right: 0;
-  background: #dce3ee;
-  z-index: 0;
-}
-.atlas-timeline button {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 2px solid #dce3ee;
-  background: #edf3fc;
-  color: #5d6c86;
-  font-weight: 700;
-  font-size: 12px;
-  cursor: pointer;
-}
-.atlas-timeline button[aria-pressed="true"] {
-  outline: 3px solid #b6c9f180;
-  outline-offset: 2px;
-  border-color: #7597d0;
-}
-.atlas-timeline .current {
-  background: #ffe43b;
-  color: #30354d;
-}
-.atlas-timeline .completed {
-  background: #26795e;
-  color: white;
-}
-.atlas-timeline .locked {
-  background: #e5e7eb;
-  color: #6b7280;
-}
 .atlas-caption {
   display: flex;
   justify-content: center;
   gap: 22px;
-  margin-top: 16px;
-  font-size: 11px;
-  color: #66758a;
+  margin: 0 0 14px;
+  align-items: center;
+  font-size: 13px;
+  color: #465168;
   flex-wrap: wrap;
 }
+.atlas-caption button { color: #224e86; text-decoration: underline; font-weight: 700; }
 .atlas-caption span {
   display: flex;
   align-items: center;
@@ -414,20 +323,6 @@
   .atlas-navigation {
     flex-wrap: wrap;
   }
-  .atlas-timeline {
-    order: -1;
-    width: 100%;
-    justify-content: space-between;
-    gap: 4px;
-  }
-  .atlas-timeline button {
-    width: 30px;
-    height: 30px;
-  }
-  .atlas-resume {
-    width: 100%;
-    justify-content: center;
-  }
   .atlas-caption {
     gap: 10px;
   }
@@ -438,7 +333,24 @@
   }
 }
 
-.journey-post-test-notice { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; padding:18px 20px; border:1px solid #e7cc8b; border-left:4px solid #c69229; border-radius:12px; background:#fff9eb; color:#694e20; }
-.journey-post-test-notice strong { font-size:16px; }
-.journey-post-test-notice p { margin:5px 0 0; font-size:14px; line-height:1.6; }
-.journey-post-test-notice .ws-btn { flex-shrink:0; }
+
+.atlas-world-title {
+  max-width: 48%;
+  padding: 1cqw 1.5cqw;
+  background: #fff9e8ed;
+  border-radius: 16px;
+}
+.atlas-stop:disabled { cursor: default; }
+.atlas-stop.locked { opacity: .85; }
+.atlas-stop:not(.current) .atlas-ring { display: none; }
+.atlas-stop:only-of-type .atlas-medal { width: 8cqw; height: 8cqw; font-size: 3.6cqw; }
+.atlas-stop:only-of-type { width: 11%; }
+.atlas-navigation span { font-size: 13px; font-weight: 600; }
+.atlas-here { font-size: clamp(10px, 1cqw, 14px); padding-inline: 1cqw; }
+.atlas-lock {
+  right: -10px;
+  bottom: -7px;
+  padding: 2px;
+  display: flex;
+}
+.atlas-medal { font-size: clamp(21px, 2.6cqw, 42px); }

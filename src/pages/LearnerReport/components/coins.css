@@ -1,0 +1,23 @@
+.coin-report,.coin-summary {font-variant-numeric:tabular-nums}
+.coin-report p,.coin-report li small {color:#57606a;font-size:15px;font-weight:400;margin-top:4px}
+.coin-scroll {overflow-x:auto}
+.coin-plot {display:block;width:100%;min-width:700px;max-width:960px;margin:auto}
+.coin-plot text {font:13px "Segoe UI",sans-serif;fill:#57606a}
+.coin-plot [role=button] {cursor:pointer;outline:none}
+.coin-plot rect {fill:transparent}
+.coin-plot [role=button]:is(:hover,:focus-visible) rect {fill:#f0f4fa}
+.coin-plot [role=button][aria-pressed=true] rect {fill:#e3ecf8}
+.coin-plot [role=button]:focus-visible rect {stroke:#2a78d6;stroke-width:2}
+.coin-plot [aria-pressed=true] text,.coin-plot .coin-value {fill:#1f2328;font-weight:650}
+.coin-plot .coin-value {paint-order:stroke;stroke:#e3ecf8;stroke-width:3}
+.coin-detail ul {list-style:none;padding:0;margin:14px 0 0}
+.coin-detail li {display:flex;align-items:center;justify-content:space-between;gap:16px;border-top:1px solid #e5e8ec;padding:9px 0}
+.coin-detail li b {white-space:nowrap}
+.coin-detail li small {display:block;font-size:14px;margin:0}
+.coin-report summary {cursor:pointer;font-weight:650;color:#125b51}
+@media(max-width:740px){.coin-summary>svg {min-width:100%}}
+.coin-summary {display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px;background:white;border:1px solid #dce6e1;border-radius:18px;margin:15px 0;color:#19574c;flex-wrap:wrap}
+.coin-summary strong {font-size:24px}
+.coin-summary progress {display:block;width:100%;height:10px;accent-color:#13826d}
+.coin-summary>svg {width:28%;height:70px}
+.coin-summary a {display:inline-flex;gap:8px;align-items:center;color:#116655;font-weight:700}

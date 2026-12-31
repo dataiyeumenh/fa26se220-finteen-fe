@@ -19,12 +19,6 @@ export const auth = createAuthClient({
     getItem: (key) => localStorage.getItem(key),
     setItem: (key, value) => localStorage.setItem(key, value),
   },
-  beforeSlotSignOut: async (slotSession) => {
-    const { flushPendingBatches } = await import(
-      "../pages/Kid/Dashboard/components/game/playBatch.js"
-    );
-    await flushPendingBatches(slotSession?.code);
-  },
   clearSlotData: (slotSession) => {
     const slotId = slotSession?.slot?.id;
     const prefixes = [

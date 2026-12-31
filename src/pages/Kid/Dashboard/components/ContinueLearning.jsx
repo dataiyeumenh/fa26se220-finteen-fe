@@ -46,7 +46,7 @@ export default function ContinueLearning({
           return (
             <button
               type="button"
-              onClick={() => navigate(`/dashboard/kid/play?chapter=${l.id}`)}
+              onClick={() => navigate("/dashboard/kid/play")}
               key={l.id}
               className="bg-white rounded-2xl border-2 border-[#fbbf24]/30 p-5 hover:-translate-y-0.5 hover:shadow-[0_8px_30px_rgba(251,191,36,0.3)] hover:border-[#fbbf24] transition-all cursor-pointer relative overflow-hidden"
             >

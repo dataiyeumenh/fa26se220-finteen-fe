@@ -1,37 +1,16 @@
 import { useState } from "react";
-import { BookOpen, Flame, Lightbulb, Map, Play } from "lucide-react";
+import { BookOpen, Wallet, Lightbulb, Map, Play, RefreshCw } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import useKidDashboard from "./hooks/useKidDashboard.js";
+import { useJourney } from "./hooks/useJourney";
 import "./kid-home.css";
-
-const milestones = [
-  { days: "Ngày 1–3", title: "Những đồng xu đầu tiên", image: "day-01-packing.png", description: "Cùng Bé phụ quán, kiếm tiền công và cân nhắc trước khi tiêu xu." },
-  { days: "Ngày 4–8", title: "Lời hứa và tiền của người khác", image: "day-04.png", description: "Giữ lời hẹn trả tiền và xử lý khi nhận nhầm tiền thừa." },
-  { days: "Ngày 9–13", title: "Cân nhắc trước khi quyết định", image: "day-10.png", description: "Cân nhắc giá tiền, món đồ đang thịnh hành và những lời rao giá rẻ." },
-  { days: "Ngày 14", title: "Ngày hội ở nhà văn hóa", image: "day-14-festival.png", description: "Cùng Bé quyết định sẽ làm gì với số xu đã dành dụm." },
-];
+import { milestones } from "./journeyStages.js";
 
 export default function KidDashboard() {
-  const dashboard = useKidDashboard();
+  const dashboard = useJourney();
   const navigate = useNavigate();
   const [changeAnswer, setChangeAnswer] = useState(null);
-  const progress = dashboard.totalChapters
-    ? Math.round((dashboard.completedChapters / dashboard.totalChapters) * 100)
-    : 0;
-  const requiredPostTest = dashboard.postTestRequired;
-
-  function continueJourney() {
-    if (requiredPostTest?.quizId) {
-      const quiz = { id: requiredPostTest.quizId, chapter: requiredPostTest.chapter, kind: "POST_TEST" };
-      navigate(`/dashboard/kid/quiz/${quiz.id}`, { state: { quiz } });
-      return;
-    }
-    const chapter = String(dashboard.continueChapter ?? "").match(/\d+/)?.[0] || "1";
-    navigate(`/dashboard/kid/play?chapter=${chapter}`);
-  }
-
-  if (dashboard.loading) return <div className="kid-home-state">Đang chuẩn bị hành trình của em…</div>;
-  if (dashboard.error) return <div className="kid-home-state is-error" role="alert"><strong>Chưa tải được hành trình.</strong><span>{dashboard.error}</span><button type="button" onClick={dashboard.refresh}>Thử lại</button></div>;
+  const progress = Math.round(dashboard.completed / 14 * 100);
+  const continueJourney = () => navigate("/dashboard/kid/play");
 
   return (
     <div className="kid-home">
@@ -44,12 +23,12 @@ export default function KidDashboard() {
               <span className="kid-home-current-icon"><BookOpen /></span>
               <div>
                 <strong>Việc tiếp theo</strong>
-                <p>{requiredPostTest?.quizId ? "Hoàn thành bài trắc nghiệm để tiếp tục hành trình." : "Tiếp tục hành trình 14 ngày cùng Bé."}</p>
+                <p role="status">{dashboard.loading ? "Đang tải tiến độ…" : dashboard.error || (dashboard.run?.finished ? "Em đã hoàn thành cả 14 ngày!" : dashboard.run ? "Ngày " + dashboard.run.day + " trong hành trình 14 ngày" : "Cùng Bé khám phá 14 ngày hè.")}</p>
               </div>
             </div>
             <div className="kid-home-actions">
-              <button className="kid-home-primary" type="button" onClick={continueJourney}>
-                <Play /> {requiredPostTest?.quizId ? "Làm bài trắc nghiệm" : "Chơi tiếp"}
+              <button className="kid-home-primary" type="button" disabled={dashboard.loading} onClick={dashboard.error ? dashboard.retry : continueJourney}>
+                {dashboard.error ? <><RefreshCw /> Thử lại</> : <><Play /> {dashboard.loading ? "Đang tải…" : dashboard.label}</>}
               </button>
               <button className="kid-home-secondary" type="button" onClick={() => navigate("/dashboard/kid/lessons")}>
                 <Map /> Xem bản đồ
@@ -58,35 +37,31 @@ export default function KidDashboard() {
           </div>
         </div>
         <aside className="kid-home-progress" aria-label="Tiến độ của em">
-          {dashboard.totalChapters > 0 && (
+          {dashboard.run != null && (
             <>
               <div className="kid-home-progress-item">
                 <span><BookOpen /></span>
                 <div>
-                  <strong>{progress}%</strong><small>Nội dung đã hoàn thành</small>
+                  <strong>{progress}%</strong><small>{dashboard.completed}/14 ngày hoàn thành</small>
                   <div className="kid-home-progress-bar"><i style={{ width: `${progress}%` }} /></div>
                 </div>
               </div>
             </>
           )}
-          <div className="kid-home-progress-item">
-            <span className="is-fire"><Flame /></span>
-            <div><strong>{dashboard.streak} ngày liên tiếp</strong><small>Chuỗi ngày học</small></div>
-          </div>
+          <button type="button" className="kid-home-progress-item" onClick={() => navigate("/dashboard/kid/wallet")}><span><Wallet /></span><div><strong>Ví xu</strong><small>Xem mục tiêu và thu chi</small></div></button>
         </aside>
       </section>
       <section className="kid-home-curriculum" aria-labelledby="curriculum-title">
         <header>
-          <div><h2 id="curriculum-title">Những mốc trong kỳ nghỉ hè</h2><p>Từ những đồng xu đầu tiên đến ngày hội khu phố.</p></div>
+          <div><h2 id="curriculum-title">Những mốc trong kỳ nghỉ hè</h2></div>
         </header>
         <div className="kid-home-curriculum-grid">
-          {milestones.map(({ days, title, image, description }) => (
+          {milestones.map(({ days, title, image }) => (
             <article key={days}>
               <div className="kid-home-curriculum-image"><img src={`/images/home-new/${image}`} alt="" loading="lazy" decoding="async" /></div>
               <div className="kid-home-curriculum-copy">
                 <p>{days}</p>
                 <h3>{title}</h3>
-                <div>{description}</div>
               </div>
             </article>
           ))}

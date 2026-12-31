@@ -1,17 +1,12 @@
-﻿import {
+import {
   Navigate,
   Outlet,
-  useLocation,
-  useSearchParams,
 } from "react-router-dom";
 import { Suspense } from "react";
 import { useWorkspace } from "./useWorkspace";
-import { canAccessChapter } from "./model";
 import WorkspaceLayout from "./WorkspaceLayout";
 import { Empty } from "./ui";
 import { auth } from "../../api/auth.api";
-import { useKidPlayState } from "../../pages/Kid/Dashboard/hooks/useKidPlayState.js";
-import { canPlayJourneyChapter, resumeJourneyChapter } from "../../pages/Kid/Dashboard/api/kidJourneyProgress.js";
 import { PageLoader } from "@/components/feedback/LoadingState";
 
 export function RequireAccount({ kind, roles, plans }) {
@@ -83,51 +78,13 @@ export function LessonsEntry() {
 
 export function LegacyGameEntry() {
   const { actor } = useWorkspace();
-  const { search } = useLocation();
   const destination =
     actor?.role === "kid"
-      ? `/dashboard/kid/play${search}`
+      ? `/dashboard/kid/play`
       : actor?.role === "guest"
-        ? `/dashboard/demo/play${search}`
+        ? `/dashboard/demo/play`
         : "/dashboard";
   return <Navigate to={destination} replace />;
-}
-
-export function ChapterGuard({ children }) {
-  const { actor } = useWorkspace();
-  const [params] = useSearchParams();
-  const resume = actor?.role === "kid" && !params.get("chapter");
-  const chapter = Number(params.get("chapter") || 1);
-  const progress = useKidPlayState({ enabled: actor?.role === "kid", refreshKey: resume ? "resume" : chapter });
-  if (actor?.role === "kid") {
-    if (progress.loading) return <Empty><p role="status">Đang kiểm tra tiến trình học…</p></Empty>;
-    if (progress.error) return <Empty>
-      <p role="alert">{progress.error}</p>
-      <button className="ws-btn" onClick={progress.retry}>Thử lại</button>
-    </Empty>;
-  }
-  const entitled = canAccessChapter(actor, chapter, progress.chapters);
-  if (!entitled) {
-    return (
-      <Navigate
-        to={
-          actor?.role === "kid" ? "/dashboard/kid/lessons" : "/dashboard/plans"
-        }
-        replace
-      />
-    );
-  }
-  if (actor.role === "kid") {
-    if (resume) {
-      const next = resumeJourneyChapter(progress.state);
-      if (next === null) return <Navigate to="/dashboard/kid/lessons" replace />;
-      const search = new URLSearchParams(params);
-      search.set("chapter", String(next));
-      return <Navigate to={`/dashboard/kid/play?${search}`} replace />;
-    }
-    if (!canPlayJourneyChapter(progress.state, chapter)) return <Navigate to="/dashboard/kid/lessons" replace />;
-  }
-  return children;
 }
 
 export function NotFound() {

@@ -1,4 +1,4 @@
-import { auth } from "@/api/auth.api";
+import { auth } from "../../../../api/auth.api.js";
 
 export const teacherGroupsApi = {
   listGroups: () => auth.accountRequest("/api/groups"),
@@ -24,12 +24,13 @@ export const teacherGroupsApi = {
       method: "PATCH",
       body: { plannedSize: Number(plannedSize) },
     }),
-  openSlot: ({ groupId, displayName, pin, badge }) =>
+  openSlot: ({ groupId, displayName, pin, badge, goalName }) =>
     auth.accountRequest("/api/slots", {
       body: {
         groupId,
         displayName: displayName.trim(),
         pin,
+        ...(goalName?.trim() ? { goalName: goalName.trim() } : {}),
         ...(badge ? { badge } : {}),
       },
     }),
@@ -40,13 +41,14 @@ export const teacherGroupsApi = {
           groupId,
           displayName: item.displayName.trim(),
           pin: item.pin,
+          ...(item.goalName?.trim() ? { goalName: item.goalName.trim() } : {}),
         })),
       },
     }),
-  updateSlot: (slotId, displayName, pin) =>
+  updateSlot: (slotId, displayName, pin, goalName) =>
     auth.accountRequest(`/api/slots/${encodeURIComponent(slotId)}`, {
       method: "PATCH",
-      body: { displayName: displayName.trim(), ...(pin ? { pin } : {}) },
+      body: { displayName: displayName.trim(), ...(pin ? { pin } : {}), ...(goalName != null ? { goalName: goalName.trim() } : {}) },
     }),
   wipeSlot: (slotId) =>
     auth.accountRequest(`/api/slots/${encodeURIComponent(slotId)}`, {

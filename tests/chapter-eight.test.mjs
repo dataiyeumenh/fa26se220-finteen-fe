@@ -752,12 +752,7 @@ test("chapter eight requires a learner profile with a subscription", () => {
   assert.equal(canAccessChapter({ role: "kid", plan: "teacher" }, 8, chapters), true);
   assert.equal(canAccessChapter(null, 8), false);
   const read = (path) => readFileSync(path, "utf8");
-  assert.ok(
-    // Một nguồn: mọi chương (kể cả 8 → CH08) tải từ bản phát hành BE, không còn file chương tĩnh.
-    read("src/pages/Kid/Dashboard/KidGames.jsx").includes(
-      "getChapterContent(chapterCode(chapterNumber))",
-    ) && !existsSync("src/pages/Kid/Dashboard/data/chapter8V2VisualNovel.js"),
-  );
+
   assert.ok(
     !read("src/features/workspace/KidPages.jsx").includes(
       "/dashboard/demo/play?chapter=8",

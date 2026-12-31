@@ -156,7 +156,7 @@ export function useAdminAccountSearch(onFound) {
   return { loading, error, search };
 }
 
-export function useAdminRoleAccounts(reloadKey, q = "", page = 0, size = 20) {
+export function useAdminRoleAccounts(reloadKey, q = "", role = "", page = 0, size = 20) {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -166,7 +166,7 @@ export function useAdminRoleAccounts(reloadKey, q = "", page = 0, size = 20) {
     const timer = window.setTimeout(() => {
       setLoading(true);
       auth
-        .listAdminAccounts({ q, page, size })
+        .listAdminAccounts({ q, role, page, size })
         .then((list) => {
           if (!active) return;
           setRows(Array.isArray(list) ? list : (list?.items ?? []));
@@ -187,11 +187,11 @@ export function useAdminRoleAccounts(reloadKey, q = "", page = 0, size = 20) {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [page, q, reloadKey, refreshVersion, size]);
+  }, [page, q, reloadKey, refreshVersion, role, size]);
   useAutoRefresh(async ({ isCurrent }) => {
-    const list = await auth.listAdminAccounts({ q, page, size });
+    const list = await auth.listAdminAccounts({ q, role, page, size });
     if (isCurrent()) { setRows(Array.isArray(list) ? list : list?.items || []); setError(''); }
-  }, { enabled: !loading, scope: JSON.stringify([q, page, size, reloadKey]) });
+  }, { enabled: !loading, scope: JSON.stringify([q, role, page, size, reloadKey]) });
   return {
     rows,
     loading,

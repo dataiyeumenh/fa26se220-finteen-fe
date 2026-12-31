@@ -25,9 +25,9 @@ export default function useParentDashboard() {
           (a, b) => Number(Boolean(a.closedAt)) - Number(Boolean(b.closedAt)),
         );
       const group = groups[0] || null;
-      const report = group ? await auth.getGroupReport(group.id) : null;
+      const slots = group ? (await auth.listSlots(group.id) || []).filter(s => s.status !== "WIPED") : [];
       if (!isCurrent()) return;
-      setDashboard({ group, report, groupCount: groups.length, quota });
+      setDashboard({ group, slots, groupCount: groups.length, quota });
       if (quotaResult.status === "rejected") {
         setError("Chưa tải được số slot khả dụng. Vui lòng thử làm mới.");
       } else setError('');
