@@ -30,10 +30,10 @@ const audiences = [
 ];
 
 const milestones = [
-  ["Ngày 1–3", "Những đồng xu đầu tiên", "Bé phụ quán để kiếm tiền, cân nhắc chuyện mua nước cho bạn và tìm cách xử lý chiếc túi bị hỏng.", "day-01-packing.png", "lime"],
-  ["Ngày 4–8", "Lời hứa và tiền của người khác", "Bé học cách giữ lời hẹn trả tiền và xử lý khi nhận nhầm tiền thừa.", "day-04.png", "amber"],
-  ["Ngày 9–13", "Cân nhắc trước khi quyết định", "Bé gặp món đồ đang thịnh hành, giá thay đổi và một lời rao giá rẻ.", "day-10.png", "coral"],
-  ["Ngày 14", "Ngày hội ở nhà văn hóa", "Bé đến ngày hội và đứng trước quyết định về món đồ mình đã dành tiền để mua.", "day-14-festival.png", "sky"],
+  ["Ngày 1–3", "Những đồng xu đầu tiên", "Bé phụ quán để kiếm tiền, cân nhắc chuyện mua nước cho bạn và tìm cách xử lý chiếc túi bị hỏng.", "/images/home-new/day-01-packing.webp", "lime"],
+  ["Ngày 4–8", "Lời hứa và tiền của người khác", "Bé học cách giữ lời hẹn trả tiền và xử lý khi nhận nhầm tiền thừa.", "/images/home-new/day-04.webp", "amber"],
+  ["Ngày 9–13", "Cân nhắc trước khi quyết định", "Bé gặp món đồ đang thịnh hành, giá thay đổi và một lời rao giá rẻ.", "/images/home-new/day-10.webp", "coral"],
+  ["Ngày 14", "Ngày hội ở nhà văn hóa", "Bé đến ngày hội và đứng trước quyết định về món đồ mình đã dành tiền để mua.", "/images/home-new/day-14-festival.webp", "sky"],
 ];
 
 const steps = [
@@ -66,7 +66,7 @@ function JourneyPreview() {
           {milestones.map(([days, title, description, image, tone]) => (
             <article key={days} className={`home-chapter home-chapter--${tone}`}>
               <div className="home-chapter__image">
-                <img src={`/images/home-new/${image}`} alt="" loading="lazy" decoding="async" />
+                <img src={image} alt="" loading="lazy" decoding="async" />
               </div>
               <div className="home-chapter__copy">
                 <p className="home-chapter__topic">{days}</p>
@@ -126,16 +126,16 @@ export default function Homepage() {
               <p>Qua 14 ngày chơi trong kỳ nghỉ hè, trẻ 8–12 tuổi sẽ cùng Bé kiếm những đồng xu đầu tiên và quyết định khi nào nên tiêu, để dành hay cho bạn mượn.</p>
               <div className="home-action-row">
                 <button className="home-solid-button" onClick={() => navigate("/register")}>Bắt đầu <ArrowRight /></button>
-                <button className="home-outline-button" onClick={() => navigate("/dashboard/demo")}><Play /> Chơi thử ngày đầu</button>
+                <button className="home-outline-button" onClick={() => navigate("/demo")}><Play /> Chơi thử ngày đầu</button>
               </div>
               <div className="home-hero__trust"><span><Check /> Nội dung tiếng Việt</span><span><Check /> Trẻ không cần email</span></div>
             </div>
             <div className="home-hero__visual" aria-label="Minh họa hành trình học FinTeen">
               <div className="home-hero__map-frame">
-                <img src="/images/home-new/hero-13-day-journey.png" alt="Ba bạn nhỏ bắt đầu hành trình tài chính 14 ngày" fetchPriority="high" decoding="async" width="1680" height="945" />
+                <img src="/images/home-new/hero-13-day-journey.webp" alt="Ba bạn nhỏ bắt đầu hành trình tài chính 14 ngày" fetchPriority="high" decoding="async" width="1680" height="945" />
                 <div className="home-map-route" aria-hidden="true"><span /><span /><span /></div>
               </div>
-              <div className="home-hero__scene-frame"><img src="/images/home-new/friends-budget-choice.png" alt="Ba bạn cùng thảo luận cách chia tiền hợp lý" /></div>
+              <div className="home-hero__scene-frame"><img src="/images/home-new/friends-budget-choice.webp" alt="Ba bạn cùng thảo luận cách chia tiền hợp lý" /></div>
             </div>
           </div>
           <div className="home-landscape" aria-hidden="true" />
@@ -147,8 +147,8 @@ export default function Homepage() {
           <div className="home-shell">
             <div className="home-section-heading home-section-heading--center"><h2>Mỗi người một trải nghiệm rõ ràng</h2><p>Người lớn quản lý và đồng hành. Teen tập trung vào hành trình của mình.</p></div>
             <div className="home-audience__gallery">
-              <img src="/images/home-new/family-savings-plan.png" alt="Bé chia sẻ kế hoạch tiết kiệm với mẹ" loading="lazy" decoding="async" />
-              <img src="/images/home-new/friends-budget-choice.png" alt="Ba bạn cùng bàn cách chia tiền" loading="lazy" decoding="async" />
+              <img src="/images/home-new/family-savings-plan.webp" alt="Bé chia sẻ kế hoạch tiết kiệm với mẹ" loading="lazy" decoding="async" />
+              <img src="/images/home-new/friends-budget-choice.webp" alt="Ba bạn cùng bàn cách chia tiền" loading="lazy" decoding="async" />
             </div>
             <div className="home-audience__cards">
               {audiences.map(({ id, icon: Icon, label, title, description, detail }) => (

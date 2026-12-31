@@ -31,7 +31,7 @@ test('all four summer maps survive production filtering', () => {
 })
 
 test('unused legacy images are omitted from deployment while remaining available in the source tree', () => {
-  assert.ok(included.has('/images/c1/mini-game/c1_item_game_gift_card.webp'))
+  assert.ok(!included.has('/images/c1/mini-game/c1_item_game_gift_card.webp'))
   assert.ok(included.has('/images/c1/mini-game/c1_item_student_book.webp'))
   for (const url of ['/images/c1/thumbnail/c1_thumbnail_event.png', '/images/c2/scene/c2_scene_hau_qua_an_voi_ban_option_a.png']) {
     assert.ok(!included.has(url))

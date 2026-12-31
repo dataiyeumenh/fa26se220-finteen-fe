@@ -110,6 +110,7 @@ function AppRoutes() {
         />
         {/* 1. CÔNG KHAI */}
         <Route path="/" element={<Homepage />} />
+        <Route path="/demo" element={<KidGamesPage publicDemo />} />
         <Route path="/khung-kien-thuc" element={<KnowledgeFramework />} />
         <Route element={<InternalAuthLayout />}>
           <Route path="/internal/login" element={<AuthForm internal />} />

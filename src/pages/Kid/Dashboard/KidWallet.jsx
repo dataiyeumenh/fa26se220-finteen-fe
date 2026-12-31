@@ -45,7 +45,9 @@ export function WalletDetails({ wallet }) {
       {rows.length ? <table aria-label="Lịch sử thu chi">
         <thead><tr><th>Ngày</th><th>Khoản thu chi</th><th>Thay đổi</th><th>Số dư</th></tr></thead>
         <tbody>{rows.map((line,i) => <tr key={i}><td>{line.day}</td>
-          <td>{line.label || (line.amount > 0 ? "Nhận xu" : "Chi xu")}</td>
+          <td>{line.label || line.title || (line.amount > 0 ? "Nhận xu" : "Chi xu")}
+            {line.label && line.title && line.title !== line.label && <small>{line.title}</small>}
+          </td>
           <td className={line.amount > 0 ? "kw-in" : line.amount < 0 ? "kw-out" : ""}>{line.amount > 0 ? "+" : ""}{line.amount} xu</td>
           <td>{line.balanceAfter} xu</td></tr>)}</tbody>
       </table> : <p role="status">{["Chưa có khoản thu chi nào.", "Em chưa nhận xu lần nào.", "Em chưa chi xu lần nào."][filter]}</p>}

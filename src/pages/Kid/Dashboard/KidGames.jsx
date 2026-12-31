@@ -6,15 +6,19 @@ import { demoApi, runApi } from "./api/runApi";
 import { usePlayRun } from "./hooks/usePlayRun";
 import GamePlayer from "./components/GamePlayer";
 
-function Session({ demo, name }) {
+function Session({ demo, name, home }) {
   const [api] = useState(() => demo ? demoApi() : runApi);
   const run = usePlayRun(api);
-  const player = <GamePlayer run={run} demo={demo} name={name} />;
+  const player = <GamePlayer run={run} demo={demo} name={name} home={home} />;
   const fullscreen = ["PLAYING", "ASKING", "SENDING", "FINISHED", "OFFLINE", "RECONNECTING"].includes(run.phase);
   return fullscreen ? createPortal(player, document.body) : player;
 }
 
-export default function KidGames() {
+export default function KidGames({ publicDemo = false }) {
+  return publicDemo ? <Session demo home="/" /> : <AccountGame />;
+}
+
+function AccountGame() {
   const { actor } = useWorkspace();
   const { pathname, search } = useLocation();
   if (search) return <Navigate to={pathname} replace />;
