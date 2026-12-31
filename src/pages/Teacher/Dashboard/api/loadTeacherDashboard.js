@@ -9,14 +9,15 @@ export async function loadTeacherDashboard(api) {
     ]);
     return { report, quizzes };
   }));
+  const size = report => report?.learners?.length ?? report?.summary?.learners;
   const reportsComplete = results.every(({ report }) =>
-    report.status === "fulfilled" && Number.isFinite(report.value?.summary?.learners),
+    report.status === "fulfilled" && Number.isFinite(size(report.value)),
   );
   const quizzesComplete = results.every(({ quizzes }) =>
     quizzes.status === "fulfilled" && Array.isArray(quizzes.value),
   );
   const studentCount = reportsComplete
-    ? results.reduce((sum, { report }) => sum + report.value.summary.learners, 0)
+    ? results.reduce((sum, { report }) => sum + size(report.value), 0)
     : null;
   const quizStatsComplete = results.every(({ report }) =>
     report.status === "fulfilled" &&

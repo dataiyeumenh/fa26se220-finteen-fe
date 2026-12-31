@@ -1,25 +1,21 @@
+import { CoinSummary } from "../../../LearnerReport/components/CoinReport";
 import {
   Activity,
   ArrowRight,
   BookOpen,
   CheckCircle2,
-  ClipboardList,
-  BarChart3,
   Users,
   UserPlus,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Heading } from "../../../../features/workspace/ui";
 import { ContentSkeleton } from "@/components/feedback/LoadingState";
-import OverviewInsights from "@/features/workspace/OverviewInsights";
 
 export default function ParentDashboardContent({ actor, dashboardState }) {
   const { dashboard, loading, error, refetch } = dashboardState;
-  const summary = dashboard?.report?.summary;
-  const group = dashboard?.report?.group || dashboard?.group;
-  const quizAverage = summary?.averageScore == null
-    ? "—"
-    : new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 }).format(summary.averageScore);
+  const group = dashboard?.group;
+  const slots = dashboard?.slots || [];
+  const active = slots.filter(s => s.status === "ACTIVE").length;
   return (
     <>
       <Heading
@@ -73,10 +69,11 @@ export default function ParentDashboardContent({ actor, dashboardState }) {
             </div>
             <div className="ws-overview-live-score">
               <Activity />
-              <strong>{summary?.activeLast7Days ?? 0}</strong>
-              <span>hoạt động trong 7 ngày</span>
+              <strong>{slots.filter(s => s.started).length}</strong>
+              <span>hồ sơ đã bắt đầu chơi</span>
             </div>
           </section>
+          {slots.filter(s => s.started).map(slot => <CoinSummary key={slot.id} slot={slot} groupId={group.id}/>)}
           <div className="ws-overview-metrics">
             <Link to="/dashboard/learners">
               <span>
@@ -84,30 +81,11 @@ export default function ParentDashboardContent({ actor, dashboardState }) {
               </span>
               <div>
                 <small>TỔNG HỒ SƠ</small>
-                <strong>{summary?.learners ?? 0}</strong>
-                <p>{summary?.active ?? 0} đang hoạt động</p>
+                <strong>{slots.length}</strong>
+                <p>{active} đang hoạt động</p>
               </div>
             </Link>
-            <Link to="/dashboard/reports">
-              <span>
-                <Activity />
-              </span>
-              <div>
-                <small>HOẠT ĐỘNG GẦN ĐÂY</small>
-                <strong>{summary?.activeLast7Days ?? 0}</strong>
-                <p>Trong 7 ngày gần nhất</p>
-              </div>
-            </Link>
-            <Link to="/dashboard/reports">
-              <span>
-                <CheckCircle2 />
-              </span>
-              <div>
-                <small>CHƯƠNG HOÀN THÀNH</small>
-                <strong>{summary?.chaptersCompleted ?? 0}</strong>
-                <p>Tổng trên mọi hồ sơ</p>
-              </div>
-            </Link>
+            <Link to="/dashboard/reports"><span><CheckCircle2 /></span><div><small>ĐÃ BẮT ĐẦU</small><strong>{slots.filter(s => s.started).length}</strong><p>Hành trình 14 ngày</p></div></Link>
             <Link to="/dashboard/learners">
               <span>
                 <BookOpen />
@@ -116,38 +94,8 @@ export default function ParentDashboardContent({ actor, dashboardState }) {
                 <small>NHÓM GIA ĐÌNH</small>
                 <strong>{dashboard.groupCount}</strong>
                 <p>
-                  {summary?.active ?? 0}/{group.slotLimit} chỗ đang dùng
+                  {active}/{group.slotLimit} chỗ đang dùng
                 </p>
-              </div>
-            </Link>
-            <Link to="/dashboard/reports">
-              <span>
-                <ClipboardList />
-              </span>
-              <div>
-                <small>BÀI ÔN TẬP SAU CHƯƠNG</small>
-                <strong>{summary?.quizAssigned ?? 0}</strong>
-                <p>Bài làm sau khi hoàn thành chương</p>
-              </div>
-            </Link>
-            <Link to="/dashboard/reports">
-              <span>
-                <CheckCircle2 />
-              </span>
-              <div>
-                <small>LƯỢT ĐÃ HOÀN THÀNH</small>
-                <strong>{summary?.quizSubmitted ?? 0}</strong>
-                <p>{summary?.quizAssigned ? "Tổng lượt nộp của các con" : "Chưa có bài ôn tập được giao"}</p>
-              </div>
-            </Link>
-            <Link to="/dashboard/reports">
-              <span>
-                <BarChart3 />
-              </span>
-              <div>
-                <small>KẾT QUẢ TRUNG BÌNH</small>
-                <strong>{quizAverage}</strong>
-                <p>{summary?.averageScore == null ? "Chưa có bài đã chấm" : "Số câu đúng trung bình mỗi lượt"}</p>
               </div>
             </Link>
             <Link to="/dashboard/learners">
@@ -161,7 +109,7 @@ export default function ParentDashboardContent({ actor, dashboardState }) {
               </div>
             </Link>
           </div>
-          <OverviewInsights report={dashboard.report} role="parent" />
+
         </>
       )}
     </>

@@ -9,7 +9,9 @@ import GamePlayer from "./components/GamePlayer";
 function Session({ demo, name }) {
   const [api] = useState(() => demo ? demoApi() : runApi);
   const run = usePlayRun(api);
-  return createPortal(<GamePlayer run={run} demo={demo} name={name} />, document.body);
+  const player = <GamePlayer run={run} demo={demo} name={name} />;
+  const fullscreen = ["PLAYING", "ASKING", "SENDING", "FINISHED", "OFFLINE", "RECONNECTING"].includes(run.phase);
+  return fullscreen ? createPortal(player, document.body) : player;
 }
 
 export default function KidGames() {

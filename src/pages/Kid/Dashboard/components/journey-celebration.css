@@ -1,0 +1,62 @@
+.journey-celebration {
+  position:absolute;
+  inset:0;
+  z-index:1;
+  pointer-events:none;
+  container-type:inline-size;
+  overflow:hidden;
+}
+.journey-award {
+  position:absolute;
+  left:50%;
+  top:20%;
+  transform:translateX(-50%);
+  width:max-content;
+  max-width:78%;
+  padding:2.3cqw 3.6cqw 1.2cqw;
+  border-radius:1.8cqw;
+  background:linear-gradient(#217568,#0b4d43);
+  border:3px solid #ffe6a0;
+  box-shadow:0 0 0 2px #854421,inset 0 0 0 3px #105346,inset 0 0 0 4px #e0b565,0 6px #683019,0 12px 24px #5b220a66;
+  text-align:center;
+  color:#fff9df;
+}
+
+.journey-award-seal {
+  position:absolute;
+  left:50%;
+  bottom:calc(100% - 2.3cqw);
+  transform:translateX(-50%);
+  width:20cqw;
+  height:auto;
+  filter:drop-shadow(0 0 2px #fff1b0) drop-shadow(0 3px 4px #563403ac);
+}
+.journey-award-title {
+  display:flex;align-items:center;justify-content:center;gap:1cqw;
+  font:700 clamp(12px,1.2cqw,21px)/1.5 "Be Vietnam Pro",sans-serif;
+  color:#ffdb7d;letter-spacing:.08em;text-transform:uppercase;
+}
+.journey-award-title::before,.journey-award-title::after {content:"";width:5cqw;height:2px;background:linear-gradient(90deg,transparent,#ffdb7d)}
+.journey-award-title::after {transform:rotate(180deg)}
+.journey-award h2 {
+  margin:.3cqw 0 0;
+  color:inherit;
+  font:800 clamp(20px,2.55cqw,48px)/1.25 "Baloo 2",sans-serif;
+  text-shadow:0 2px #143830;
+}
+.play-run .journey-award {top:56%}
+.play-run .journey-award-seal {width:min(17cqw,27vh)}
+@media (prefers-reduced-motion:no-preference) {
+  .journey-confetti i {
+    position:absolute;top:-4%;width:.7cqw;height:1.3cqw;border-radius:2px;
+    background:#ffdc46;animation:journey-fall ease-in forwards;
+  }
+  .journey-confetti i:nth-child(3n) {background:#f66b52}
+  .journey-confetti i:nth-child(3n+1) {background:#68edcd}
+  .journey-confetti i:nth-child(4n) {background:#fff7ce}
+  @keyframes journey-fall {
+    0% {transform:translateY(0) rotate(0)}
+    85% {opacity:1}
+    100% {transform:translate(4cqw,60cqw) rotate(580deg);opacity:0}
+  }
+}

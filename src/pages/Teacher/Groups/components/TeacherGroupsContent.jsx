@@ -196,6 +196,7 @@ export default function TeacherGroupsContent({ learnerState, groupsOnly }) {
             )}
             {modal.type === "close" && (
               <label>
+                <span role="alert">Sau khi đóng lớp, học sinh chưa hoàn thành 14 ngày sẽ không thể chơi tiếp và sẽ không có báo cáo.</span>
                 Nhập DONG để xác nhận
                 <input name="confirm" pattern="DONG" required />
               </label>
@@ -374,7 +375,7 @@ function TeacherLearnerList({ learnerState }) {
                       goalName: form.get("goalName"),
                     })
                   : modal.type === "pin"
-                    ? actions.changeSlotPin(modal.slot.id, form.get("name"), form.get("pin"), form.get("goalName"))
+                    ? actions.updateSlot(modal.slot, form.get("name"), form.get("pin"), form.get("goalName"))
                     : actions.wipeSlot(modal.slot.id),
               )
             }
@@ -385,8 +386,10 @@ function TeacherLearnerList({ learnerState }) {
               </p>
             )}
             {modal.type === "bulk" && <label>Mỗi dòng gồm tên học sinh và PIN 6 chữ số, cách nhau bằng dấu phẩy<textarea required rows={6} name="rows" placeholder="An, 123456" /></label>}
-            {modal.type !== "wipe" && <label>Món mục tiêu {modal.type === "bulk" && "chung cho cả nhóm"} (không bắt buộc)
-              <input name="goalName" maxLength={40} defaultValue={modal.slot?.goalName || ""} disabled={modal.slot?.started} />
+            {modal.type !== "wipe" && <label>Món mục tiêu{modal.type === "bulk" && " chung cho cả nhóm"}{!modal.slot?.started && " (bắt buộc)"}
+              <input name="goalName" maxLength={40} required={!modal.slot?.started}
+                pattern=".*\S.*" title="Vui lòng nhập tên món mục tiêu."
+                defaultValue={modal.slot?.goalName || ""} disabled={modal.slot?.started} />
               {modal.slot?.started && <small>Bé đã bắt đầu chơi nên không thể đổi món.</small>}
             </label>}
             {["create", "pin"].includes(modal.type) && (

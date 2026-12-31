@@ -56,10 +56,7 @@ const preloadDashboardRoute = (path, role) => {
       : import("@/pages/Parent/Learners/ParentLearners");
   } else if (path === "/dashboard/reports") {
     request = role === "teacher"
-      ? Promise.all([
-          import("@/pages/Teacher/Reports/TeacherReports"),
-          import("@/pages/Teacher/Reports/components/TeacherReportCharts"),
-        ])
+      ? import("@/pages/Teacher/Reports/TeacherReports")
       : import("@/pages/Parent/Reports/ParentReports");
   } else if (path === "/dashboard/groups") {
     request = import("@/pages/Teacher/Groups/TeacherGroups");

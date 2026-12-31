@@ -225,7 +225,7 @@ export default function ParentLearnersContent({ learnerState }) {
                 );
               if (modal.type === "pin")
                 return finish(
-                  actions.changeSlotPin(modal.slot.id, form.get("name"), form.get("pin"), form.get("goalName")),
+                  actions.updateSlot(modal.slot, form.get("name"), form.get("pin"), form.get("goalName")),
                 );
               return finish(actions.wipeSlot(modal.slot.id));
             }}
@@ -235,8 +235,10 @@ export default function ParentLearnersContent({ learnerState }) {
                 Xóa là mất 1 slot vĩnh viễn, không trả lại ví. Không thể khôi phục tên, PIN hoặc cá nhân hóa.
               </p>
             )}
-            {modal.type !== "wipe" && <label>Món mục tiêu (không bắt buộc)
-              <input name="goalName" maxLength={40} defaultValue={modal.slot?.goalName || ""} disabled={modal.slot?.started} />
+            {modal.type !== "wipe" && <label>Món mục tiêu{!modal.slot?.started && " (bắt buộc)"}
+              <input name="goalName" maxLength={40} required={!modal.slot?.started}
+                pattern=".*\S.*" title="Vui lòng nhập tên món mục tiêu."
+                defaultValue={modal.slot?.goalName || ""} disabled={modal.slot?.started} />
               {modal.slot?.started && <small>Bé đã bắt đầu chơi nên không thể đổi món.</small>}
             </label>}
             {["create", "pin"].includes(modal.type) && (

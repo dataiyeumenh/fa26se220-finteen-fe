@@ -1,3 +1,4 @@
+import { slotUpdateMessage } from "../../../../features/workspace/slotGoal.js";
 import { useAutoRefresh } from '../../../../hooks/useAutoRefresh.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { teacherGroupsApi as auth } from "../api/teacherGroupsApi";
@@ -143,10 +144,10 @@ export default function useTeacherGroups({ requestedGroupId = "" } = {}) {
           () => withGroupConsent(auth, group, () => auth.openSlots(group.id, items)),
           `Đã tạo ${items.length} hồ sơ trẻ.`,
         ),
-      changeSlotPin: (slotId, displayName, pin, goalName) =>
+      updateSlot: (slot, displayName, pin, goalName) =>
         run(
-          () => auth.updateSlot(slotId, displayName, pin, goalName),
-          "Đã cập nhật tên và mã PIN hồ sơ.",
+          () => auth.updateSlot(slot.id, displayName, pin, goalName),
+          slotUpdateMessage(slot, displayName, pin, goalName),
         ),
       wipeSlot: (slotId) =>
         run(() => auth.wipeSlot(slotId), "Đã xóa hồ sơ. Slot này không được hoàn lại vào ví."),

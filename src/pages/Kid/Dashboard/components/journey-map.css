@@ -147,22 +147,39 @@
 .atlas-stop:hover:not(:disabled) .atlas-medal {
   transform: translateY(-5px);
 }
+
+.journey-map .atlas-stop.complete:disabled {
+  opacity:1;
+  filter:none;
+}
 .atlas-stop.complete .atlas-medal {
-  background: #b9e9d0;
-  outline-color: #4a9f79;
-  box-shadow:
-    0 6px 0 #519b77,
-    0 10px 14px #40578318;
+  width:7.7cqw;
+  height:7.7cqw;
+  font-size:3.3cqw;
+  color:white;
+  text-shadow:0 2px #064f39;
+  background:linear-gradient(#11a56e,#006044);
+  border:3px solid #fffbea;
+  outline:2px solid #064f39;
+  box-shadow:inset 0 0 0 2px #60ce9d,0 5px #074734,0 10px 14px #40290744;
 }
 .atlas-check {
-  position: absolute;
-  right: -8px;
-  bottom: -4px;
-  border: 2px solid #ffffff;
-  background: #26795e;
-  color: white;
-  border-radius: 50%;
-  padding: 4px;
+  position:absolute;top:80%;
+  display:flex;align-items:center;gap:.4cqw;
+  padding:.32cqw .85cqw;white-space:nowrap;
+  border:2px solid #fff9df;
+  background:#00533c;color:white;
+  border-radius:20px;
+  font-size:clamp(12px,1.15cqw,20px);
+  font-weight:800;
+  box-shadow:0 3px 0 #073e2b;
+}
+.atlas-check svg {width:1.55cqw;height:1.55cqw;color:#ffea85}
+.atlas-tabs button > .atlas-stage-check {
+  opacity:1;
+  display:grid;place-items:center;
+  flex:none;width:29px;height:29px;border-radius:50%;
+  background:#06694d;color:white;
 }
 .atlas-stop.locked,
 .atlas-label.locked {
@@ -330,7 +347,7 @@
 .atlas-stop:only-of-type { width: 11%; }
 .atlas-navigation span { font-size: 13px; font-weight: 600; }
 .atlas-here { font-size: clamp(10px, 1cqw, 14px); padding-inline: 1cqw; }
-.atlas-check, .atlas-lock {
+.atlas-lock {
   right: -10px;
   bottom: -7px;
   padding: 2px;
