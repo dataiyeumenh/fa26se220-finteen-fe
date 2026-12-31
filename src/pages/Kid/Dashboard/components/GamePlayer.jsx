@@ -61,7 +61,7 @@ function SceneTransition({ scene }) {
 }
 
 function StoryBar({ home, day, period, goal, run, finished }) {
-  const Light = period === "MORNING" ? Sun : ["NOON", "AFTERNOON"].includes(period) ? SunMedium : Moon;
+  const Light = period === "MORNING" ? Sun : ["NOON", "AFTERNOON", "WORK", "WAY_HOME"].includes(period) ? SunMedium : Moon;
   const { daysLeft, promises } = run.summary || {};
   return <header className="run-bar">
     <Link to={home} aria-label="Về trang chính" title="Về trang chính"><Home size={23} /></Link>
@@ -100,7 +100,7 @@ function Options({ run }) {
         {!gallery && <span className="story-letter" aria-hidden="true">{String.fromCharCode(65 + index)}</span>}
         <b>{option.text}</b>
         {option.think && <small>{option.think}</small>}
-        {option.price > 0 && <span>{option.price} xu </span>}
+        {option.price > 0 && option.text?.trim().toLowerCase() !== `${option.price} xu` && <span>{option.price} xu </span>}
         {option.goalDelayDays > 0 && <span>lùi {option.goalDelayDays} ngày</span>}
         {!gallery && <ChevronRight className="story-arrow" aria-hidden="true" />}
       </button>)}
