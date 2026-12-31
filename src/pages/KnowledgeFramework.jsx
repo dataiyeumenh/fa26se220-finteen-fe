@@ -16,10 +16,10 @@ import "@/components/home/home-colors.css";
 import "./knowledge-framework.css";
 
 const milestones = [
-  ["Ngày 1–3", "Những đồng xu đầu tiên", "day-01-packing.png", ["Kiếm tiền từ công việc đã thỏa thuận", "Cân nhắc trước khi chi tiêu"]],
-  ["Ngày 4–8", "Lời hứa và tiền của người khác", "day-04.png", ["Giữ lời hẹn trả tiền", "Xử lý khi nhặt được đồ hoặc nhận nhầm tiền thừa"]],
-  ["Ngày 9–13", "Cân nhắc trước khi quyết định", "day-10.png", ["Cân nhắc khi giá thay đổi hoặc món đồ đang thịnh hành", "Hẹn rõ thời hạn trước khi cho mượn"]],
-  ["Ngày 14", "Ngày hội ở nhà văn hóa", "day-14-festival.png", ["Nhìn lại những lựa chọn trước đó", "Quyết định cách dùng số xu đã dành dụm"]],
+  ["Ngày 1–3", "Những đồng xu đầu tiên", "/images/home-new/day-01-packing.webp", ["Kiếm tiền từ công việc đã thỏa thuận", "Cân nhắc trước khi chi tiêu"]],
+  ["Ngày 4–8", "Lời hứa và tiền của người khác", "/images/home-new/day-04.webp", ["Giữ lời hẹn trả tiền", "Xử lý khi nhặt được đồ hoặc nhận nhầm tiền thừa"]],
+  ["Ngày 9–13", "Cân nhắc trước khi quyết định", "/images/home-new/day-10.webp", ["Cân nhắc khi giá thay đổi hoặc món đồ đang thịnh hành", "Hẹn rõ thời hạn trước khi cho mượn"]],
+  ["Ngày 14", "Ngày hội ở nhà văn hóa", "/images/home-new/day-14-festival.webp", ["Nhìn lại những lựa chọn trước đó", "Quyết định cách dùng số xu đã dành dụm"]],
 ];
 
 function KnowledgeHeader() {
@@ -76,7 +76,7 @@ export default function KnowledgeFramework() {
               <a href="#hanh-trinh" className="knowledge-primary-link">Xem hành trình 14 ngày <ArrowRight /></a>
             </div>
             <div className="knowledge-hero__image">
-              <img src="/images/home-new/hero-13-day-journey.png" alt="Bé, Minh và Nam trên đường đến ngày hội khu phố" />
+              <img src="/images/home-new/hero-13-day-journey.webp" alt="Bé, Minh và Nam trên đường đến ngày hội khu phố" />
             </div>
           </div>
         </section>
@@ -98,7 +98,7 @@ export default function KnowledgeFramework() {
             <div className="knowledge-chapters">
               {milestones.map(([days, title, image, goals]) => (
                 <article className="knowledge-chapter" key={days}>
-                  <div className="knowledge-chapter__image"><img src={`/images/home-new/${image}`} alt="" loading="lazy" decoding="async" /></div>
+                  <div className="knowledge-chapter__image"><img src={image} alt="" loading="lazy" decoding="async" /></div>
                   <div className="knowledge-chapter__content">
                     <div className="knowledge-chapter__title"><span>{days}</span><h3>{title}</h3></div>
                     <ul>{goals.map((goal) => <li key={goal}><Check /> <span>{goal}</span></li>)}</ul>

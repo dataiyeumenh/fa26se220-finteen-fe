@@ -162,51 +162,10 @@
 }
 .kid-home-curriculum-copy h3 { margin: 0; font-size: 17px; line-height: 1.25; }
 
-.kid-home-quick-question {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
-  align-items: center;
-  gap: 18px 32px;
-  margin-top: 24px;
-  padding: clamp(16px, 3vw, 28px);
-  border: 1px solid var(--kid-panel-border);
-  border-radius: 20px;
-  background: linear-gradient(120deg, #fff0be, #fffaf0 65%);
-  box-shadow: var(--kid-panel-shadow);
-}
-
-.kid-home-quick-question h2 { margin: 6px 0; font-size: 1.35rem; }
-.kid-home-quick-question p { margin: 0; color: #665633; }
-.kid-home-quick-question svg { color: #805800; }
-.kid-home-question-options { display: flex; flex-wrap: wrap; gap: 8px; }
-.kid-home-question-options button {
-  min-height: 44px;
-  padding: 8px 14px;
-  border: 1px solid #dfc889;
-  border-radius: 10px;
-  background: #fff;
-  color: #493713;
-  font-weight: 750;
-}
-.kid-home-question-options button:hover { background: #fff1c7; }
-.kid-home-question-options button[aria-pressed="true"] {
-  border-color: #9c7214;
-  background: #ffdf85;
-  box-shadow: inset 0 0 0 1px #9c7214;
-}
-.kid-home-actions button:focus-visible,
-.kid-home-question-options button:focus-visible {
+.kid-home-actions button:focus-visible {
   outline: 2px solid #775100;
   outline-offset: 3px;
 }
-.kid-home-quick-question .kid-home-question-feedback:not(:empty) {
-  margin-top: 8px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: #fff;
-}
-.kid-home-question-feedback:empty { margin-top: 0; }
-
 @media (max-width: 1000px) {
   .kid-home-curriculum-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kid-home-mission-copy { grid-template-columns: minmax(0, 1fr) auto; }
@@ -216,7 +175,6 @@
 @media (max-width: 700px) {
   .kid-home-mission-copy { grid-template-columns: 1fr; }
   .kid-home-mission > img { aspect-ratio: 16 / 9; height: auto; }
-  .kid-home-quick-question { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 440px) {

@@ -39,6 +39,7 @@
 .kw-ledger tr>:last-child {padding-right:4%}
 .kw-in,.kw-out {font-weight:800;color:#087259}
 .kw-out {color:#b64225}
+.kw-ledger td small {display:block;margin-top:3px;color:#50645c;font-size:.92em;font-weight:500;overflow-wrap:anywhere}
 .kw-ledger p {padding:0 4% 22px}
 @media(max-width:650px) {
   .kid-wallet {font-size:13px;margin-top:12px}

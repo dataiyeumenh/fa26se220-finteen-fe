@@ -34,7 +34,7 @@ export function AuthLayout() {
           </p>
           <div className="ft-story-preview">
             <img
-              src="/images/home-new/auth-savings-window.png"
+              src="/images/home-new/auth-savings-window.webp"
               alt="Bé bỏ xu vào hộp tiết kiệm bên cửa sổ"
               width="1672"
               height="941"

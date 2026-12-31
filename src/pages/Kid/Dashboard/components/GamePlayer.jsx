@@ -122,7 +122,7 @@ function Connection({ run }) {
   </dialog>;
 }
 
-export default function GamePlayer({ run, name, demo }) {
+export default function GamePlayer({ run, name, demo, home = demo ? "/dashboard/demo" : "/dashboard/kid" }) {
   const { phase, beat, block, scene } = run;
   const lastAdvance = useRef(-Infinity);
   const playing = phase === "PLAYING" && beat?.type === "BEAT";
@@ -145,7 +145,6 @@ export default function GamePlayer({ run, name, demo }) {
     window.addEventListener("keydown", onSpace);
     return () => window.removeEventListener("keydown", onSpace);
   });
-  const home = demo ? "/dashboard/demo" : "/dashboard/kid";
   useEffect(() => {
     const urls = new Set(block?.preload || []);
     for (const beat of block?.play || []) {

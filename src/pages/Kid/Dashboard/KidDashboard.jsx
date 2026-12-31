@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { BookOpen, Wallet, Lightbulb, Map, Play, RefreshCw } from "lucide-react";
+import { BookOpen, Wallet, Map, Play, RefreshCw } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useJourney } from "./hooks/useJourney";
 import "./kid-home.css";
@@ -8,7 +7,6 @@ import { milestones } from "./journeyStages.js";
 export default function KidDashboard() {
   const dashboard = useJourney();
   const navigate = useNavigate();
-  const [changeAnswer, setChangeAnswer] = useState(null);
   const progress = Math.round(dashboard.completed / 14 * 100);
   const continueJourney = () => navigate("/dashboard/kid/play");
 
@@ -16,7 +14,7 @@ export default function KidDashboard() {
     <div className="kid-home">
       <section className="kid-home-hero" aria-labelledby="kid-home-title">
         <div className="kid-home-mission">
-          <img src="/images/home-new/student-festival-wide.png" alt="Bé, Nam và Minh đi qua sân nhà văn hóa trong ngày hội" width="1672" height="941" fetchPriority="high" />
+          <img src="/images/home-new/student-festival-wide.webp" alt="Bé, Nam và Minh đi qua sân nhà văn hóa trong ngày hội" width="1672" height="941" fetchPriority="high" />
           <div className="kid-home-mission-copy">
             <h1 id="kid-home-title">Chào {dashboard.user?.name || "em"}!</h1>
             <div className="kid-home-current">
@@ -58,30 +56,13 @@ export default function KidDashboard() {
         <div className="kid-home-curriculum-grid">
           {milestones.map(({ days, title, image }) => (
             <article key={days}>
-              <div className="kid-home-curriculum-image"><img src={`/images/home-new/${image}`} alt="" loading="lazy" decoding="async" /></div>
+              <div className="kid-home-curriculum-image"><img src={image} alt="" loading="lazy" decoding="async" /></div>
               <div className="kid-home-curriculum-copy">
                 <p>{days}</p>
                 <h3>{title}</h3>
               </div>
             </article>
           ))}
-        </div>
-      </section>
-      <section className="kid-home-quick-question" aria-labelledby="quick-question-title">
-        <div>
-          <Lightbulb aria-hidden="true" />
-          <h2 id="quick-question-title">Nếu được trả thừa 5 xu, em sẽ làm gì?</h2>
-          <p>Cô bán hàng vừa đưa em tiền thừa. Đếm lại, em thấy mình nhận dư 5 xu.</p>
-        </div>
-        <div>
-          <div className="kid-home-question-options" role="group" aria-label="Chọn cách xử lý">
-            <button type="button" aria-pressed={changeAnswer === "return"} onClick={() => setChangeAnswer("return")}>Báo cô và trả lại</button>
-            <button type="button" aria-pressed={changeAnswer === "keep"} onClick={() => setChangeAnswer("keep")}>Cất 5 xu vào túi</button>
-          </div>
-          <p className="kid-home-question-feedback" aria-live="polite">
-            {changeAnswer === "return" && "Đúng rồi! Báo cô để hai bên kiểm lại tiền rồi trả phần nhận dư."}
-            {changeAnswer === "keep" && "5 xu nhận dư vẫn là tiền của cô bán hàng. Em có thể báo cô để cùng kiểm lại."}
-          </p>
         </div>
       </section>
     </div>
