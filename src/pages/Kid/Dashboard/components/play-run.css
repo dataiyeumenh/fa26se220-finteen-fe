@@ -124,6 +124,16 @@
 .story-book h2::after {right:1em}
 .run-options {display:grid;gap:14px}
 .story-book .run-options {gap:16px;max-height:40vh;overflow:auto;padding:6px 7px 10px}
+@media (max-height: 850px) {
+  .story-book .run-options:has(> button:nth-child(3):last-child) {
+    gap:10px;
+    max-height:46vh;
+  }
+  .story-book .run-options:has(> button:nth-child(3):last-child) button {
+    min-height:clamp(64px,10vh,84px);
+    padding-block:6px;
+  }
+}
 .run-options button {
   position:relative;border:2px solid #ba7943;border-radius:17px;padding:14px;text-align:left;
   background:linear-gradient(120deg,#fffefa,#fff7df);overflow-wrap:anywhere;
